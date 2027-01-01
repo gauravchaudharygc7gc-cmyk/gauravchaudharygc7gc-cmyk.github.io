@@ -1,0 +1,3083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paid Media Budget Pacing &amp; Anomaly Alert Hub</title>
+
+  <!-- Typography: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- PapaParse (CDN) for client-side CSV parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <!-- Chart.js (CDN) for responsive analytics visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide native number input spinners inside compact budget cells */
+    input[type='number'].no-spin::-webkit-inner-spin-button,
+    input[type='number'].no-spin::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'].no-spin {
+      -moz-appearance: textfield;
+    }
+
+    /* Subtle custom scrollbar */
+    .hub-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .hub-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .hub-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .hub-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Clean slider styling */
+    input[type='range'].hub-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type='range'].hub-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+    input[type='range'].hub-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Hidden global file input used by browse buttons -->
+  <input id="csvFileInput" type="file" accept=".csv,text/csv,.txt" class="hidden" />
+
+  <!-- ===================================================================== -->
+  <!-- FULL-WINDOW DRAG & DROP OVERLAY                                       -->
+  <!-- ===================================================================== -->
+  <div id="dropOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-indigo-950/40 backdrop-blur-sm p-6 pointer-events-none">
+    <div class="w-full max-w-lg rounded-3xl border-2 border-dashed border-indigo-400 bg-white px-8 py-12 text-center shadow-2xl">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-slate-900">Drop your Google, Meta, LinkedIn, or Microsoft Ads CSV</h3>
+      <p class="mt-2 text-sm text-slate-500">Title rows and summary totals are stripped automatically. Processed 100% locally in your browser.</p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY APPLICATION HEADER & NAVIGATION TABS                           -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 py-3.5 md:flex-row md:items-center md:justify-between">
+        <!-- Brand mark and title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/30">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+              Paid Media Budget Pacing &amp; Anomaly Alert Hub
+            </h1>
+            <p class="text-xs text-slate-500 truncate">
+              Client-side pacing tracker &amp; anomaly engine for Google, Meta, LinkedIn &amp; Microsoft Ads CSV exports (INR)
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary header actions + Projects dropdown + compact CV/Portfolio links -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <!-- Projects Dropdown Menu -->
+          <div id="projectsDropdownWrap" class="relative">
+            <button id="btnProjectsDropdown" type="button" aria-expanded="false" aria-haspopup="menu" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">
+              <svg class="h-3.5 w-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+              Projects
+              <svg class="h-3 w-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+            </button>
+
+            <div id="projectsDropdownMenu" role="menu" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10 z-40">
+              <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid Media Suite</div>
+              <a href="https://gauravchaudharygc7gc-cmyk.github.io/Creative-Fatigue-Angle-perf-Analyze.html" target="_blank" rel="noopener noreferrer" role="menuitem" class="flex items-start justify-between gap-2 rounded-xl px-2.5 py-2 text-xs hover:bg-indigo-50/70 transition">
+                <div class="min-w-0">
+                  <p class="font-semibold text-slate-900">Creative Fatigue &amp; Angle Performance Analyzer</p>
+                  <p class="text-[11px] text-slate-500">Project 2 • External tool</p>
+                </div>
+                <svg class="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+              </a>
+              <a href="https://gauravchaudharygc7gc-cmyk.github.io/SQR-Intent-Clustering-Bulk-Upload-Generator.html" target="_blank" rel="noopener noreferrer" role="menuitem" class="flex items-start justify-between gap-2 rounded-xl px-2.5 py-2 text-xs hover:bg-indigo-50/70 transition">
+                <div class="min-w-0">
+                  <p class="font-semibold text-slate-900">SQR Intent Clustering &amp; Bulk-Upload Generator</p>
+                  <p class="text-[11px] text-slate-500">Project 3 • External tool</p>
+                </div>
+                <svg class="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+              </a>
+
+              <div class="my-1.5 border-t border-slate-100"></div>
+              <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Profile &amp; Work</div>
+              <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Cv.html" target="_blank" rel="noopener noreferrer" role="menuitem" class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition">
+                <span>Gaurav&apos;s CV</span>
+                <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+              </a>
+              <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Portfolio.html" target="_blank" rel="noopener noreferrer" role="menuitem" class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition">
+                <span>Gaurav&apos;s Portfolio</span>
+                <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Compact subtle CV & Portfolio icon-links on larger screens -->
+          <div class="hidden xl:flex items-center gap-1 border-r border-slate-200 pr-2 mr-0.5">
+            <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Cv.html" target="_blank" rel="noopener noreferrer" title="Open Gaurav's CV" class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+              CV
+            </a>
+            <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Portfolio.html" target="_blank" rel="noopener noreferrer" title="Open Gaurav's Portfolio" class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+              Portfolio
+            </a>
+          </div>
+
+          <button id="btnLoadSample" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20 hover:bg-indigo-100 transition cursor-pointer">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Load Sample Data
+          </button>
+          <button id="btnCopySummary" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+            <svg class="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Copy Stakeholder Summary
+          </button>
+          <button id="btnUploadHeader" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 transition cursor-pointer">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Upload CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto hub-scroll -mb-px" aria-label="Dashboard sections">
+        <button type="button" data-tab="overview" class="tab-btn whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer border-indigo-600 text-indigo-600">
+          Overview &amp; Budgets
+        </button>
+        <button type="button" data-tab="charts" class="tab-btn whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700">
+          Charts
+        </button>
+        <button type="button" data-tab="alerts" class="tab-btn inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700">
+          Anomalies &amp; Digest
+          <span id="navAlertBadge" class="inline-flex items-center justify-center rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 tabular-nums">0</span>
+        </button>
+        <button type="button" data-tab="projects" class="tab-btn whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700">
+          Projects &amp; Contact
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE                                                        -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- UPLOAD DROPZONE, TEST CSV DOWNLOADS & PERIOD CONTROLS               -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionUploadBar" class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Inline dropzone -->
+        <div id="inlineDropzone" class="flex flex-1 items-center gap-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-3 transition hover:border-indigo-400 hover:bg-indigo-50/40">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200">
+            <svg class="h-4.5 w-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-slate-900">
+              Drop Google, Meta, LinkedIn, or Microsoft Ads CSV here, or <button id="btnBrowseInline" type="button" class="text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-800 cursor-pointer">browse files</button>
+            </p>
+            <p id="sourceMetaText" class="text-xs text-slate-500 truncate">
+              100% browser-local processing • Strips title rows, summary totals, ₹/$/commas automatically
+            </p>
+          </div>
+          <span id="sourcePill" class="hidden sm:inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+            Sample Loaded
+          </span>
+        </div>
+
+        <!-- Downloadable test CSV exports & Clear -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btnDlGoogleSample" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">
+            Test Google CSV
+          </button>
+          <button id="btnDlMetaSample" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">
+            Test Meta CSV
+          </button>
+          <button id="btnDlLinkedInSample" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">
+            Test LinkedIn CSV
+          </button>
+          <button id="btnDlMicrosoftSample" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer">
+            Test Microsoft CSV
+          </button>
+          <button id="btnClearData" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Month & Elapsed Days Control Bar -->
+      <div id="periodControlBar" class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="flex items-center gap-1.5">
+            <label for="monthSelect" class="font-semibold text-slate-600">Reporting Month:</label>
+            <select id="monthSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 cursor-pointer focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"></select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="asOfDayInput" class="font-semibold text-slate-600">As-of Day:</label>
+            <input id="asOfDayInput" type="number" min="1" max="31" class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-xs font-semibold text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+            <span id="daysContextLabel" class="text-slate-500 tabular-nums">of 31 days elapsed • 1 remaining</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+          <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">● Over-pacing &gt;110%</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">● On Track 90–110%</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">● Under-pacing &lt;90%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- EMPTY STATE (shown when dataset is cleared)                         -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-bold text-slate-900">No campaign data loaded yet</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm text-slate-500">
+        Upload a Google Ads, Meta Ads, LinkedIn Ads, Microsoft Ads, or standard CSV export, or load our 30-day synthetic multi-platform dataset with pre-seeded pacing variances and anomalies.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button id="btnEmptySample" type="button" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition cursor-pointer">
+          Load Sample Data
+        </button>
+        <button id="btnEmptyUpload" type="button" class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          Upload CSV File
+        </button>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- KPI SUMMARY CARDS (Overview & Budgets tab)                          -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionKPIs" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Spend to Date</p>
+        <p id="kpiSpend" class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">₹0</p>
+        <p id="kpiSpendSub" class="mt-1 text-xs text-slate-500 tabular-nums">vs. ₹0 expected</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Monthly Budget</p>
+        <p id="kpiBudget" class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">₹0</p>
+        <p id="kpiBudgetSub" class="mt-1 text-xs text-slate-500 tabular-nums">Remaining: ₹0</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pacing %</p>
+          <span id="kpiPacingBadge" class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">—</span>
+        </div>
+        <p id="kpiPacing" class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+        <p id="kpiVariance" class="mt-1 text-xs text-slate-500 tabular-nums">Variance: ₹0</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Projected EOM</p>
+        <p id="kpiProjected" class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">₹0</p>
+        <p id="kpiRunRate" class="mt-1 text-xs text-slate-500 tabular-nums">Req. daily: ₹0/day</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:col-span-2 lg:col-span-1">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Active Anomalies</p>
+          <button id="btnViewAllAlerts" type="button" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">View all →</button>
+        </div>
+        <p id="kpiAlerts" class="mt-1.5 text-2xl font-extrabold text-slate-900 tabular-nums">0</p>
+        <p id="kpiAlertsSub" class="mt-1 text-xs text-slate-500 truncate">0 spikes • 0 tracking • 0 CTR</p>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VISUAL CHARTS SECTION (Chart.js)                                    -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionCharts" class="space-y-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Pacing Trajectory &amp; Daily Spend Anomalies</h2>
+          <p class="text-xs text-slate-500">Compare actual cumulative spend against the linear monthly target and inspect flagged anomaly days.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="chartFilterSelect" class="text-xs font-semibold text-slate-600 shrink-0">Scope:</label>
+          <select id="chartFilterSelect" class="max-w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 cursor-pointer focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+            <option value="ALL">All Platforms &amp; Campaigns</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <!-- Cumulative Spend vs. Ideal Pacing Line Chart -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm flex flex-col">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Cumulative Spend vs. Ideal Pacing</h3>
+              <p id="cumChartSub" class="text-xs text-slate-500">Portfolio total • INR</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-medium text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-indigo-600"></span>Actual</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-0.5 w-3 border-t-2 border-dashed border-slate-400"></span>Ideal</span>
+            </div>
+          </div>
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="cumulativeChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Daily Spend Bar Chart (Anomaly Days Highlighted in Red) -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm flex flex-col">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Daily Spend &amp; Anomaly Days</h3>
+              <p id="dailyChartSub" class="text-xs text-slate-500">Hover any red bar for flagged anomaly details</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-medium text-slate-600">
+              <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-indigo-400"></span>Normal Day</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-rose-600"></span>Anomaly Day</span>
+            </div>
+          </div>
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="dailyChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- INTERACTIVE MONTHLY BUDGET TARGETS TABLE (INR)                      -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionBudgets" class="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Interactive Monthly Budget Targets (INR)</h2>
+          <p class="text-xs text-slate-500">Edit any campaign's target inline to recalculate pacing, variance, required run rate, and projected EOM live.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="budgetSearchInput" type="search" placeholder="Search campaign..." class="w-44 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          <select id="budgetStatusFilter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <option value="ALL">All Statuses</option>
+            <option value="OVER">Over-pacing (&gt;110%)</option>
+            <option value="ON_TRACK">On Track (90–110%)</option>
+            <option value="UNDER">Under-pacing (&lt;90%)</option>
+            <option value="UNSET">No Budget Set</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto hub-scroll">
+        <table class="w-full min-w-[1040px] border-collapse text-left text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 select-none">
+              <th class="px-5 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap" data-sort="campaign">Campaign</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="budget" title="Click any ₹ input box below to edit inline">Monthly Budget (₹) ✎</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="spend">Spend to Date</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="remaining">Remaining</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="expected">Expected Spend</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-center" data-sort="pacing">Pacing %</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="variance">Variance</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="runRate">Req. Daily Rate</th>
+              <th class="px-4 py-3 cursor-pointer hover:text-slate-800 whitespace-nowrap text-right" data-sort="projected">Projected EOM</th>
+              <th class="px-4 py-3 whitespace-nowrap text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="budgetTableBody" class="divide-y divide-slate-100"></tbody>
+          <tfoot id="budgetTableFoot" class="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900"></tfoot>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/40 px-5 py-2.5 text-[11px] text-slate-500">
+        <span>Tip: Click any <strong>₹ box</strong> above to edit a campaign's monthly budget inline, or click the filter icon to inspect it on the charts.</span>
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btnBulkEditBudgets" type="button" class="font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+            Bulk Edit / Paste Budgets
+          </button>
+          <span class="text-slate-300">|</span>
+          <button id="btnAutoSuggestBudgets" type="button" class="font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+            Auto-Fill Unset Budgets
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- ANOMALY DETECTION ENGINE & SENSITIVITY CONTROLS                     -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionAlerts" class="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+      <div class="border-b border-slate-100 px-5 py-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Anomaly Detection Engine</h2>
+            <p class="text-xs text-slate-500">Scans daily campaign rows for spend spikes, zero-conversion tracking breaks (&gt;₹1,000 for 2+ days), and CTR drops vs. prior 7-day average.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="alertPlatformFilter" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <option value="ALL">All Platforms</option>
+              <option value="Google Ads">Google Ads</option>
+              <option value="Meta Ads">Meta Ads</option>
+              <option value="LinkedIn Ads">LinkedIn Ads</option>
+              <option value="Microsoft Ads">Microsoft Ads</option>
+            </select>
+            <select id="alertTypeFilter" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <option value="ALL">All Anomaly Types</option>
+              <option value="SPEND_SPIKE">Spend Spike</option>
+              <option value="TRACKING_BREAK">Tracking Break</option>
+              <option value="CTR_DROP">CTR Drop</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Adjustable Sensitivity Sliders -->
+        <div class="mt-4 grid grid-cols-1 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 md:grid-cols-3">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="sliderSpendSpikeDash" class="font-semibold text-slate-700">Spend Spike Threshold</label>
+              <span id="valSpendSpikeDash" class="rounded-md bg-white px-2 py-0.5 font-bold text-indigo-700 ring-1 ring-slate-200 tabular-nums">&gt; 30%</span>
+            </div>
+            <input id="sliderSpendSpikeDash" type="range" min="10" max="100" step="5" value="30" class="hub-slider w-full" />
+            <p class="mt-1 text-[11px] text-slate-500">Above campaign's prior 7-day average daily spend</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="sliderCtrDropDash" class="font-semibold text-slate-700">CTR Drop Threshold</label>
+              <span id="valCtrDropDash" class="rounded-md bg-white px-2 py-0.5 font-bold text-indigo-700 ring-1 ring-slate-200 tabular-nums">&gt; 25%</span>
+            </div>
+            <input id="sliderCtrDropDash" type="range" min="10" max="75" step="5" value="25" class="hub-slider w-full" />
+            <p class="mt-1 text-[11px] text-slate-500">Below campaign's prior 7-day weighted average CTR</p>
+          </div>
+
+          <div class="flex flex-col justify-between">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">Tracking Break Rule</span>
+              <span class="rounded-md bg-rose-50 px-2 py-0.5 font-bold text-rose-700 ring-1 ring-rose-200">Fixed Rule</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Flags any campaign spending <strong>&gt; ₹1,000/day</strong> with <strong>0 conversions</strong> for <strong>2+ consecutive days</strong>.
+            </p>
+            <button id="btnResetThresholds" type="button" class="mt-2 self-start text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+              Reset sliders to defaults (30% / 25%)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anomaly cards list -->
+      <div id="alertsListContainer" class="p-5 space-y-3"></div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- STAKEHOLDER DIGEST PANEL (Anomalies & Digest tab)                   -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionDigest" class="hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Stakeholder Summary Digest</h2>
+          <p class="text-xs text-slate-500">Ready-to-paste Slack or email summary covering portfolio pacing status and active anomalies.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+            <button type="button" data-digest-mode="slack" class="digest-mode-btn rounded-md bg-white px-3 py-1 text-slate-900 shadow-sm cursor-pointer">Slack</button>
+            <button type="button" data-digest-mode="email" class="digest-mode-btn rounded-md px-3 py-1 text-slate-500 hover:text-slate-900 cursor-pointer">Email</button>
+          </div>
+          <button id="btnCopyDigestInline" type="button" class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+            Copy Summary
+          </button>
+        </div>
+      </div>
+      <div class="p-5">
+        <pre id="digestInlinePreview" class="whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 max-h-96 overflow-y-auto hub-scroll"></pre>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- PROJECTS & CONTACT TAB                                              -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="sectionProjects" class="hidden space-y-6">
+      <!-- Intro Header -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">Paid Media Tooling Suite</span>
+          <h2 class="mt-2 text-lg sm:text-xl font-bold tracking-tight text-slate-900">Projects &amp; Contact</h2>
+          <p class="mt-1 text-xs sm:text-sm text-slate-500">Explore companion browser-based paid media tools, CV, portfolio, and direct contact links.</p>
+        </div>
+        <button type="button" id="btnBackToOverview" class="self-start sm:self-center inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          ← Back to Hub
+        </button>
+      </div>
+
+      <!-- Projects Grid -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <!-- Current Hub Card -->
+        <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/60 to-white p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                </svg>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-800">Current Hub</span>
+            </div>
+            <h3 class="mt-4 text-sm font-bold text-slate-900">Paid Media Budget Pacing &amp; Anomaly Alert Hub</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Monitor monthly INR budgets, cumulative pacing curves, spend spikes, zero-conversion tracking breaks, and CTR drops across Google, Meta, LinkedIn, and Microsoft Ads.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-indigo-100">
+            <button type="button" id="btnOpenCurrentHub" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition cursor-pointer">
+              Open Overview &amp; Budgets
+            </button>
+          </div>
+        </div>
+
+        <!-- Project 2 Card -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                </svg>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">Project 2</span>
+            </div>
+            <h3 class="mt-4 text-sm font-bold text-slate-900">Creative Fatigue &amp; Angle Performance Analyzer</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Analyze creative wear-out signals, messaging angles, and ad-level performance trends to decide when to refresh, scale, or pause creatives.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100">
+            <a href="https://gauravchaudharygc7gc-cmyk.github.io/Creative-Fatigue-Angle-perf-Analyze.html" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition">
+              Open Project 2
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Project 3 Card -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-600/20">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+              </div>
+              <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">Project 3</span>
+            </div>
+            <h3 class="mt-4 text-sm font-bold text-slate-900">SQR Intent Clustering &amp; Bulk-Upload Generator</h3>
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Cluster search query reports by intent and generate structured bulk-upload files for faster keyword expansion and negative keyword cleanup.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100">
+            <a href="https://gauravchaudharygc7gc-cmyk.github.io/SQR-Intent-Clustering-Bulk-Upload-Generator.html" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition">
+              Open Project 3
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- CV & Portfolio Cards -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Gaurav&apos;s CV</h3>
+              <p class="mt-0.5 text-xs text-slate-500">View curriculum vitae directly in a new tab.</p>
+            </div>
+          </div>
+          <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Cv.html" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition">
+            Open CV
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Gaurav&apos;s Portfolio</h3>
+              <p class="mt-0.5 text-xs text-slate-500">Browse all published projects and case studies.</p>
+            </div>
+          </div>
+          <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Portfolio.html" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition">
+            Open Portfolio
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Direct Contact Card -->
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Direct Contact</h3>
+            <p class="mt-1 text-xs text-slate-500">Reach out directly via email or connect on LinkedIn.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="mailto:gaurav126c@gmail.com" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 transition">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+              </svg>
+              gaurav126c@gmail.com
+            </a>
+            <button id="btnCopyEmail" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+              <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy Email
+            </button>
+            <a href="https://www.linkedin.com/in/gaurav-chaudhary-ba221a245/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-800 transition">
+              <svg class="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 3A2 2 0 0 1 21 5v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+              </svg>
+              LinkedIn Profile
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- PERSISTENT FOOTER ACROSS ALL TABS                                     -->
+  <!-- ===================================================================== -->
+  <footer class="mt-auto border-t border-slate-200 bg-white">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between text-xs text-slate-500">
+      <div class="space-y-1">
+        <p class="font-semibold text-slate-800">Built by Gaurav Chaudhary</p>
+        <p class="text-[11px] text-slate-400">100% client-side • Data stays in your browser</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-600">
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Creative-Fatigue-Angle-perf-Analyze.html" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">Project 2</a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/SQR-Intent-Clustering-Bulk-Upload-Generator.html" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">Project 3</a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Cv.html" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">CV</a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Portfolio.html" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">Portfolio</a>
+        <a href="mailto:gaurav126c@gmail.com" class="hover:text-indigo-600 transition">gaurav126c@gmail.com</a>
+        <a href="https://www.linkedin.com/in/gaurav-chaudhary-ba221a245/" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: FLEXIBLE CSV COLUMN MAPPING & PREVIEW                          -->
+  <!-- ===================================================================== -->
+  <div id="mappingModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-4xl max-h-[92vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col">
+      <div class="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Map CSV Columns &amp; Confirm Import</h3>
+          <p id="mappingFileSummary" class="mt-0.5 text-xs text-slate-500">Verify auto-detected columns before loading rows.</p>
+        </div>
+        <button id="btnCloseMapping" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer" aria-label="Close modal">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 space-y-5 hub-scroll">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Import Mode</p>
+            <div class="mt-1.5 flex items-center gap-3 text-xs font-semibold text-slate-700">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="importMode" value="replace" class="text-indigo-600 focus:ring-indigo-500" />
+                Replace
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="importMode" value="merge" class="text-indigo-600 focus:ring-indigo-500" />
+                Merge / append
+              </label>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <label for="fallbackPlatformSelect" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Default Platform (if unmapped)</label>
+            <select id="fallbackPlatformSelect" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800">
+              <option value="Google Ads">Google Ads</option>
+              <option value="Meta Ads">Meta Ads</option>
+              <option value="LinkedIn Ads">LinkedIn Ads</option>
+              <option value="Microsoft Ads">Microsoft Ads</option>
+              <option value="Other Paid Media">Other Paid Media</option>
+            </select>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Auto-Cleanup Summary</p>
+            <p id="mappingCleanupStats" class="mt-1 text-xs font-semibold text-emerald-900">0 title rows • 0 summary rows skipped</p>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Column Mapping</h4>
+          <div id="mappingFieldsGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Parsed Row Preview (First 5 Valid Rows)</h4>
+            <span id="mappingValidCount" class="text-xs font-semibold text-slate-600 tabular-nums">0 valid rows</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 hub-scroll">
+            <table class="w-full min-w-[680px] text-left text-xs">
+              <thead class="bg-slate-50 text-[11px] font-bold text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2">Date</th>
+                  <th class="px-3 py-2">Platform</th>
+                  <th class="px-3 py-2">Campaign</th>
+                  <th class="px-3 py-2 text-right">Spend (₹)</th>
+                  <th class="px-3 py-2 text-right">Impr.</th>
+                  <th class="px-3 py-2 text-right">Clicks</th>
+                  <th class="px-3 py-2 text-right">Conv.</th>
+                  <th class="px-3 py-2 text-right">Conv. Value</th>
+                </tr>
+              </thead>
+              <tbody id="mappingPreviewBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
+        <button id="btnCancelMapping" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          Cancel
+        </button>
+        <button id="btnConfirmMapping" type="button" class="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer">
+          Import Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: BULK EDIT / PASTE MONTHLY BUDGETS                              -->
+  <!-- ===================================================================== -->
+  <div id="bulkBudgetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col">
+      <div class="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Bulk Edit / Paste Monthly Budgets</h3>
+          <p class="mt-0.5 text-xs text-slate-500">Paste rows directly from Excel or Google Sheets (<code class="rounded bg-slate-100 px-1 py-0.5 text-[11px]">Campaign Name, Budget</code>) to update multiple targets at once.</p>
+        </div>
+        <button id="btnCloseBulkBudget" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer" aria-label="Close modal">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 overflow-y-auto hub-scroll">
+        <div>
+          <label for="bulkBudgetTextarea" class="block text-xs font-bold text-slate-700 mb-1.5">Campaign Budgets (CSV or Tab-separated)</label>
+          <textarea id="bulkBudgetTextarea" rows="8" placeholder="G-Search | Brand Core, 260000&#10;M-Prospecting | Reels Conversion, 190000&#10;L-LeadGen | B2B Decision Makers, 210000&#10;MS-Search | Non-Brand Competitor, 130000" class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 hub-scroll"></textarea>
+          <p class="mt-1.5 text-[11px] text-slate-500">Currency symbols (₹, $, €, £) and commas inside budget numbers are stripped automatically. Matching is case-insensitive.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
+        <button id="btnCancelBulkBudget" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          Cancel
+        </button>
+        <button id="btnApplyBulkBudget" type="button" class="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer">
+          Apply Budgets
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: STAKEHOLDER SUMMARY PREVIEW & COPY                             -->
+  <!-- ===================================================================== -->
+  <div id="digestModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col">
+      <div class="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Stakeholder Pacing &amp; Anomaly Digest</h3>
+          <p class="mt-0.5 text-xs text-slate-500">Copied automatically to clipboard—ready to paste into Slack or email.</p>
+        </div>
+        <button id="btnCloseDigest" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer" aria-label="Close modal">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-3 overflow-y-auto hub-scroll">
+        <div class="flex items-center justify-between">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+            <button type="button" data-digest-mode="slack" class="digest-mode-btn rounded-md bg-white px-3 py-1 text-slate-900 shadow-sm cursor-pointer">Slack Format</button>
+            <button type="button" data-digest-mode="email" class="digest-mode-btn rounded-md px-3 py-1 text-slate-500 hover:text-slate-900 cursor-pointer">Email Format</button>
+          </div>
+          <span id="digestCopyStatus" class="text-xs font-semibold text-emerald-600 hidden">Copied to clipboard!</span>
+        </div>
+        <textarea id="digestModalTextarea" readonly rows="16" class="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 focus:outline-none hub-scroll"></textarea>
+      </div>
+      <div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
+        <button id="btnCancelDigest" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          Close
+        </button>
+        <button id="btnCopyDigestModal" type="button" class="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer">
+          Copy Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIRM CLEAR DATA                                             -->
+  <!-- ===================================================================== -->
+  <div id="confirmClearModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <h3 class="text-base font-bold text-slate-900">Clear loaded campaign data?</h3>
+      <p class="mt-2 text-xs leading-relaxed text-slate-500">
+        This removes all currently loaded rows from view. Your saved monthly budget targets remain stored locally unless you overwrite or load sample data again.
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="btnCancelClear" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          Cancel
+        </button>
+        <button id="btnConfirmClear" type="button" class="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">
+          Clear Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (100% Client-Side, Modular & Safe)             -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------- */
+      /* 1. CONSTANTS, CONFIGURATION & SCHEMA ALIASES                        */
+      /* ------------------------------------------------------------------- */
+      const STORAGE_KEY_BUDGETS = 'pm_hub_budgets_v3';
+      const CONTACT_EMAIL = 'gaurav126c@gmail.com';
+
+      const DEFAULT_THRESHOLDS = {
+        spendSpikePct: 30,
+        ctrDropPct: 25,
+        trackingMinSpend: 1000,
+        trackingMinDays: 2,
+      };
+
+      const FIELD_DEFINITIONS = [
+        { key: 'date', label: 'Date', required: true },
+        { key: 'platform', label: 'Platform', required: false },
+        { key: 'campaign_name', label: 'Campaign Name', required: true },
+        { key: 'spend', label: 'Spend / Cost', required: true },
+        { key: 'impressions', label: 'Impressions', required: false },
+        { key: 'clicks', label: 'Clicks', required: false },
+        { key: 'conversions', label: 'Conversions / Results', required: false },
+        { key: 'conversion_value', label: 'Conversion Value', required: false },
+      ];
+
+      // Flexible header alias dictionaries supporting Google Ads, Meta Ads, LinkedIn Ads, Microsoft Ads & standard schemas
+      const COLUMN_ALIASES = {
+        date: ['day', 'date', 'reporting starts', 'reporting start', 'start date', 'start date (in utc)', 'date range start', 'time period', 'gregorian date', 'timeperiod', 'report date', 'week', 'period', 'date start'],
+        platform: ['platform', 'channel', 'source', 'network', 'ad platform', 'publisher'],
+        campaign_name: ['campaign name', 'campaign', 'ad campaign', 'campaign_name', 'ad set name', 'campaign title', 'campaign group name'],
+        spend: ['cost', 'amount spent', 'total spent', 'spend', 'ad spend', 'total cost', 'media spend', 'spent', 'amount_spent'],
+        impressions: ['impr', 'impr.', 'impressions', 'impr count', 'views', 'total impressions'],
+        clicks: ['link clicks', 'clicks to landing page', 'clicks', 'clicks all', 'inline link clicks', 'total clicks', 'website clicks'],
+        conversions: ['conversions', 'results', 'purchases', 'website purchases', 'external website conversions', 'lead gen form completions', 'total leads', 'conv', 'all conv', 'all conv.', 'leads', 'total conversions'],
+        conversion_value: ['conv. value', 'conv value', 'total conversion value', 'purchase conversion value', 'purchases conversion value', 'website purchase conversion value', 'conversion_value', 'conversion value', 'revenue', 'value', 'total conv value', 'result value'],
+      };
+
+      const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const MONTH_FULL_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+      const inrFormatter0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+      const inrFormatter2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      /* ------------------------------------------------------------------- */
+      /* 2. APPLICATION STATE                                                */
+      /* ------------------------------------------------------------------- */
+      const state = {
+        rows: [],
+        budgets: {},
+        activeTab: 'overview',
+        selectedMonth: null,
+        asOfDay: 30,
+        chartFilter: 'ALL',
+        budgetSearch: '',
+        budgetStatusFilter: 'ALL',
+        sortKey: 'pacing',
+        sortDir: 'desc',
+        alertPlatformFilter: 'ALL',
+        alertTypeFilter: 'ALL',
+        digestMode: 'slack',
+        thresholds: { ...DEFAULT_THRESHOLDS },
+        sourceLabel: 'Sample Dataset',
+        sourceMeta: '',
+        hasUserUploaded: false,
+        pendingImport: null,
+        lastComputed: null,
+        charts: {
+          cumulative: null,
+          daily: null,
+        },
+      };
+
+      /* ------------------------------------------------------------------- */
+      /* 3. SAFE UTILITY FUNCTIONS                                           */
+      /* ------------------------------------------------------------------- */
+      function safeDivide(numerator, denominator, fallback = 0) {
+        const n = Number(numerator);
+        const d = Number(denominator);
+        if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return fallback;
+        const result = n / d;
+        return Number.isFinite(result) ? result : fallback;
+      }
+
+      function escapeHTML(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /** Strips currency symbols (₹, $, €, £, ¥), commas, whitespace, %; handles accounting negatives */
+      function parseNumeric(raw) {
+        if (raw == null) return 0;
+        if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+        let s = String(raw).trim();
+        if (!s || s === '--' || s === '—' || s === '-' || /^n\/?a$/i.test(s) || /^null$/i.test(s)) return 0;
+
+        let isNegative = false;
+        if (s.startsWith('(') && s.endsWith(')')) {
+          isNegative = true;
+          s = s.slice(1, -1);
+        }
+
+        s = s
+          .replace(/[₹$€£¥,\s%]/g, '')
+          .replace(/\b(INR|USD|EUR|GBP|RS\.?)\b/gi, '')
+          .replace(/[^0-9.\-]/g, '');
+
+        const parsed = parseFloat(s);
+        if (!Number.isFinite(parsed)) return 0;
+        return isNegative ? -Math.abs(parsed) : parsed;
+      }
+
+      function formatINR(value, decimals = 0) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return '₹0';
+        const sign = num < 0 ? '-' : '';
+        const abs = Math.abs(num);
+        return sign + '₹' + (decimals === 2 ? inrFormatter2.format(abs) : inrFormatter0.format(Math.round(abs)));
+      }
+
+      function formatCompactINR(value) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return '₹0';
+        const sign = num < 0 ? '-' : '';
+        const abs = Math.abs(num);
+        if (abs >= 10000000) return sign + '₹' + (abs / 10000000).toFixed(2) + 'Cr';
+        if (abs >= 100000) return sign + '₹' + (abs / 100000).toFixed(1) + 'L';
+        if (abs >= 1000) return sign + '₹' + (abs / 1000).toFixed(0) + 'k';
+        return sign + '₹' + Math.round(abs);
+      }
+
+      function formatInt(value) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return '0';
+        return inrFormatter0.format(Math.round(num));
+      }
+
+      function formatPct(value, decimals = 1) {
+        if (value == null || !Number.isFinite(Number(value))) return '—';
+        return Number(value).toFixed(decimals) + '%';
+      }
+
+      function formatDateShort(isoDate) {
+        if (!isoDate || typeof isoDate !== 'string') return '—';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        if (m < 0 || m > 11 || isNaN(d)) return isoDate;
+        return `${d} ${MONTH_NAMES[m]}`;
+      }
+
+      function formatMonthLabel(monthKey) {
+        if (!monthKey) return '—';
+        const [y, m] = monthKey.split('-').map(Number);
+        if (!y || !m) return monthKey;
+        return `${MONTH_FULL_NAMES[m - 1]} ${y}`;
+      }
+
+      function getDaysInMonth(monthKey) {
+        const [y, m] = String(monthKey || '2026-12').split('-').map(Number);
+        if (!y || !m) return 30;
+        return new Date(Date.UTC(y, m, 0)).getUTCDate();
+      }
+
+      function parseFlexibleDate(raw) {
+        if (raw == null) return null;
+        let s = String(raw).trim();
+        if (!s || s === '--' || s === '—') return null;
+        if (s.includes(' - ') && s.length > 14) s = s.split(' - ')[0].trim();
+        if (/^\d{4}-\d{2}-\d{2}[T\s]/.test(s)) s = s.slice(0, 10);
+
+        let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+        if (m) {
+          const y = parseInt(m[1], 10);
+          const mo = parseInt(m[2], 10);
+          const d = parseInt(m[3], 10);
+          if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          }
+        }
+
+        m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+        if (m) {
+          const p1 = parseInt(m[1], 10);
+          const p2 = parseInt(m[2], 10);
+          let y = parseInt(m[3], 10);
+          if (y < 100) y += 2000;
+          let mo, d;
+          if (p1 > 12 && p2 <= 12) { d = p1; mo = p2; }
+          else if (p2 > 12 && p1 <= 12) { mo = p1; d = p2; }
+          else { d = p1; mo = p2; }
+          if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          }
+        }
+
+        const parsedTs = Date.parse(s);
+        if (!Number.isNaN(parsedTs)) {
+          const dt = new Date(parsedTs);
+          const y = dt.getFullYear();
+          const mo = dt.getMonth() + 1;
+          const d = dt.getDate();
+          if (y >= 2000 && y <= 2100) {
+            return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          }
+        }
+        return null;
+      }
+
+      function normalizePlatformName(raw, fallback = 'Google Ads') {
+        const s = String(raw || '').trim().toLowerCase();
+        if (!s) return fallback;
+        if (s.includes('google') || s.includes('adwords') || s.includes('pmax') || s.includes('youtube')) return 'Google Ads';
+        if (s.includes('meta') || s.includes('facebook') || s === 'fb' || s.includes('instagram') || s === 'ig') return 'Meta Ads';
+        if (s.includes('linkedin') || s.includes('li ads') || s.includes('campaign manager')) return 'LinkedIn Ads';
+        if (s.includes('microsoft') || s.includes('bing') || s.includes('ms ads') || s.includes('msads') || s.includes('advertising')) return 'Microsoft Ads';
+        return String(raw).trim();
+      }
+
+      function saveBudgetsToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY_BUDGETS, JSON.stringify(state.budgets));
+        } catch (err) {
+          // Ignore storage errors silently
+        }
+      }
+
+      function loadBudgetsFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_BUDGETS);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch (err) {
+          // Ignore storage errors silently
+        }
+        return null;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const styles = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+          warning: 'bg-amber-900 text-amber-50 border-amber-700',
+          error: 'bg-rose-900 text-rose-50 border-rose-700',
+          info: 'bg-slate-900 text-slate-50 border-slate-700',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg transition-all duration-300 opacity-0 translate-y-2 ${styles[type] || styles.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function copyTextToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          ta.style.top = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 4. DETERMINISTIC 30-DAY SAMPLE DATASET (DEC 1–30, 2026)             */
+      /* ------------------------------------------------------------------- */
+      function generateSampleDataset() {
+        const campaigns = [
+          {
+            platform: 'Google Ads',
+            name: 'G-Search | Brand Core',
+            baseSpend: 8400,
+            baseCtr: 0.068,
+            baseCpc: 18,
+            baseCvr: 0.072,
+            avgOrderVal: 2150,
+            defaultBudget: 260000, // On Track (~100.2%)
+          },
+          {
+            platform: 'Meta Ads',
+            name: 'M-Prospecting | Reels Conversion',
+            baseSpend: 7100,
+            baseCtr: 0.024,
+            baseCpc: 21,
+            baseCvr: 0.052,
+            avgOrderVal: 1950,
+            defaultBudget: 190000, // Over-pacing (>115%) + Spend Spike on Dec 22
+          },
+          {
+            platform: 'LinkedIn Ads',
+            name: 'L-LeadGen | B2B Decision Makers',
+            baseSpend: 5600,
+            baseCtr: 0.0092,
+            baseCpc: 112,
+            baseCvr: 0.084,
+            avgOrderVal: 3200,
+            defaultBudget: 210000, // Under-pacing (~82.6%) + CTR Drop on Dec 26
+          },
+          {
+            platform: 'Microsoft Ads',
+            name: 'MS-Search | Non-Brand Competitor',
+            baseSpend: 4200,
+            baseCtr: 0.031,
+            baseCpc: 26,
+            baseCvr: 0.044,
+            avgOrderVal: 1850,
+            defaultBudget: 130000, // On Track (~100.2%) + Zero-conv Tracking Break on Dec 29–30
+          },
+        ];
+
+        const spendWave = [-0.05, 0.04, -0.02, 0.06, -0.04, 0.03, -0.01];
+        const ctrWave = [-0.03, 0.02, -0.01, 0.04, -0.02, 0.01, 0.00];
+
+        const rows = [];
+        const defaultBudgets = {};
+
+        campaigns.forEach((camp, cIdx) => {
+          defaultBudgets[camp.name] = camp.defaultBudget;
+
+          for (let day = 1; day <= 30; day++) {
+            const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
+            const waveIdx = (day + cIdx * 2) % 7;
+
+            let spend = Math.round(camp.baseSpend * (1 + spendWave[waveIdx]));
+            let ctr = camp.baseCtr * (1 + ctrWave[waveIdx]);
+            let cpc = camp.baseCpc * (1 + spendWave[(waveIdx + 3) % 7] * 0.5);
+
+            // SEEDED ANOMALY 1: Meta Ads Spend Spike on Dec 22 (+92% above 7-day rolling avg)
+            if (camp.name === 'M-Prospecting | Reels Conversion' && day === 22) {
+              spend = Math.round(camp.baseSpend * 1.92);
+              cpc = camp.baseCpc * 1.35;
+            }
+
+            // SEEDED ANOMALY 2: LinkedIn Ads CTR Drop on Dec 26 (-46% vs prior 7-day weighted CTR)
+            if (camp.name === 'L-LeadGen | B2B Decision Makers' && day === 26) {
+              ctr = camp.baseCtr * 0.54;
+            }
+
+            const clicks = Math.max(1, Math.round(safeDivide(spend, cpc, 1)));
+            const impressions = Math.max(clicks, Math.round(safeDivide(clicks, ctr, clicks)));
+            let conversions = Math.max(1, Math.round(clicks * camp.baseCvr));
+            let convValue = Math.round(conversions * camp.avgOrderVal);
+
+            // SEEDED ANOMALY 3: Microsoft Ads Tracking Break on Dec 29–30 (>₹1,000 spend, 0 conversions)
+            if (camp.name === 'MS-Search | Non-Brand Competitor' && (day === 29 || day === 30)) {
+              conversions = 0;
+              convValue = 0;
+            }
+
+            rows.push({
+              date: dateStr,
+              platform: camp.platform,
+              campaign_name: camp.name,
+              spend,
+              impressions,
+              clicks,
+              conversions,
+              conversion_value: convValue,
+            });
+          }
+        });
+
+        return { rows, defaultBudgets };
+      }
+
+      /** Download realistic sample CSV exports for all 4 platforms */
+      function downloadSampleCSV(type) {
+        const { rows } = generateSampleDataset();
+        let csvContent = '';
+        let fileName = '';
+
+        if (type === 'google') {
+          fileName = 'google_ads_dec_2026_export.csv';
+          const gRows = rows.filter((r) => r.platform === 'Google Ads');
+          const sumSpend = gRows.reduce((s, r) => s + r.spend, 0);
+          const sumImpr = gRows.reduce((s, r) => s + r.impressions, 0);
+          const sumClicks = gRows.reduce((s, r) => s + r.clicks, 0);
+          const sumConv = gRows.reduce((s, r) => s + r.conversions, 0);
+          const sumVal = gRows.reduce((s, r) => s + r.conversion_value, 0);
+          csvContent += 'Campaign report\n';
+          csvContent += '"December 1, 2026 - December 30, 2026"\n';
+          csvContent += 'Campaign status,Campaign,Day,Currency code,Cost,Impr.,Clicks,Conversions,Conv. value\n';
+          gRows.forEach((r) => {
+            csvContent += `Enabled,"${r.campaign_name}",${r.date},INR,"₹${inrFormatter0.format(r.spend)}","${inrFormatter0.format(r.impressions)}","${inrFormatter0.format(r.clicks)}",${r.conversions},"₹${inrFormatter0.format(r.conversion_value)}"\n`;
+          });
+          csvContent += `Total: Campaigns,--,--,INR,"₹${inrFormatter0.format(sumSpend)}","${inrFormatter0.format(sumImpr)}","${inrFormatter0.format(sumClicks)}",${sumConv},"₹${inrFormatter0.format(sumVal)}"\n`;
+        } else if (type === 'meta') {
+          fileName = 'meta_ads_dec_2026_export.csv';
+          const mRows = rows.filter((r) => r.platform === 'Meta Ads');
+          const sumSpend = mRows.reduce((s, r) => s + r.spend, 0);
+          const sumImpr = mRows.reduce((s, r) => s + r.impressions, 0);
+          const sumClicks = mRows.reduce((s, r) => s + r.clicks, 0);
+          const sumConv = mRows.reduce((s, r) => s + r.conversions, 0);
+          const sumVal = mRows.reduce((s, r) => s + r.conversion_value, 0);
+          csvContent += 'Reporting starts,Reporting ends,Campaign name,Amount spent (INR),Impressions,Link clicks,Results,Purchase conversion value\n';
+          mRows.forEach((r) => {
+            csvContent += `${r.date},${r.date},"${r.campaign_name}","₹${inrFormatter0.format(r.spend)}","${inrFormatter0.format(r.impressions)}",${r.clicks},${r.conversions},"${inrFormatter0.format(r.conversion_value)}"\n`;
+          });
+          csvContent += `2026-12-01,2026-12-30,,"₹${inrFormatter0.format(sumSpend)}","${inrFormatter0.format(sumImpr)}",${sumClicks},${sumConv},"${inrFormatter0.format(sumVal)}"\n`;
+        } else if (type === 'linkedin') {
+          fileName = 'linkedin_ads_dec_2026_export.csv';
+          const lRows = rows.filter((r) => r.platform === 'LinkedIn Ads');
+          const sumSpend = lRows.reduce((s, r) => s + r.spend, 0);
+          const sumImpr = lRows.reduce((s, r) => s + r.impressions, 0);
+          const sumClicks = lRows.reduce((s, r) => s + r.clicks, 0);
+          const sumConv = lRows.reduce((s, r) => s + r.conversions, 0);
+          const sumVal = lRows.reduce((s, r) => s + r.conversion_value, 0);
+          csvContent += 'Account Name: Sample B2B Account\n';
+          csvContent += 'Report: Campaign Performance (Daily)\n';
+          csvContent += 'Start Date (in UTC),Campaign Name,Total Spent,Impressions,Clicks to Landing Page,Leads,Total Conversion Value\n';
+          lRows.forEach((r) => {
+            csvContent += `${r.date},"${r.campaign_name}","₹${inrFormatter0.format(r.spend)}","${inrFormatter0.format(r.impressions)}",${r.clicks},${r.conversions},"₹${inrFormatter0.format(r.conversion_value)}"\n`;
+          });
+          csvContent += `Total,--,"₹${inrFormatter0.format(sumSpend)}","${inrFormatter0.format(sumImpr)}",${sumClicks},${sumConv},"₹${inrFormatter0.format(sumVal)}"\n`;
+        } else {
+          fileName = 'microsoft_ads_dec_2026_export.csv';
+          const msRows = rows.filter((r) => r.platform === 'Microsoft Ads');
+          const sumSpend = msRows.reduce((s, r) => s + r.spend, 0);
+          const sumImpr = msRows.reduce((s, r) => s + r.impressions, 0);
+          const sumClicks = msRows.reduce((s, r) => s + r.clicks, 0);
+          const sumConv = msRows.reduce((s, r) => s + r.conversions, 0);
+          const sumVal = msRows.reduce((s, r) => s + r.conversion_value, 0);
+          csvContent += '"Campaign Performance Report"\n';
+          csvContent += '"Reporting period: December 1, 2026 - December 30, 2026"\n';
+          csvContent += 'Time period,Campaign,Spend,Impressions,Clicks,Conversions,Revenue\n';
+          msRows.forEach((r) => {
+            csvContent += `${r.date},"${r.campaign_name}","₹${inrFormatter0.format(r.spend)}","${inrFormatter0.format(r.impressions)}",${r.clicks},${r.conversions},"₹${inrFormatter0.format(r.conversion_value)}"\n`;
+          });
+          csvContent += `"Total",--,"₹${inrFormatter0.format(sumSpend)}","${inrFormatter0.format(sumImpr)}",${sumClicks},${sumConv},"₹${inrFormatter0.format(sumVal)}"\n`;
+          csvContent += '"©2026 Microsoft Corporation. All rights reserved."\n';
+        }
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${fileName}`, 'success');
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 5. CSV INGESTION, HEADER DETECTION & SUMMARY ROW STRIPPING          */
+      /* ------------------------------------------------------------------- */
+      function normalizeHeaderToken(h) {
+        return String(h || '')
+          .replace(/^\uFEFF/, '')
+          .trim()
+          .toLowerCase()
+          .replace(/\([^)]*\)/g, '')
+          .replace(/[_-]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function matchHeaderToField(headerText, fieldKey) {
+        const rawLower = String(headerText || '').replace(/^\uFEFF/, '').trim().toLowerCase();
+        const norm = normalizeHeaderToken(headerText);
+        if (!norm && !rawLower) return 0;
+
+        const aliases = COLUMN_ALIASES[fieldKey] || [];
+        for (const a of aliases) {
+          if (rawLower === a || norm === a) return 100;
+        }
+        for (const a of aliases) {
+          if (a.length >= 4 && (norm.startsWith(a) || rawLower.startsWith(a))) return 80;
+        }
+        return 0;
+      }
+
+      function autoMapColumns(headers) {
+        const colMap = {};
+        const usedCols = new Set();
+
+        FIELD_DEFINITIONS.forEach(({ key }) => {
+          let bestIdx = -1;
+          let bestScore = 0;
+          headers.forEach((h, idx) => {
+            if (usedCols.has(idx)) return;
+            const score = matchHeaderToField(h, key);
+            if (score > bestScore) {
+              bestScore = score;
+              bestIdx = idx;
+            }
+          });
+          if (bestIdx >= 0 && bestScore >= 80) {
+            colMap[key] = bestIdx;
+            usedCols.add(bestIdx);
+          } else {
+            colMap[key] = -1;
+          }
+        });
+        return colMap;
+      }
+
+      function detectHeaderRowIndex(matrix) {
+        const scanLimit = Math.min(25, matrix.length);
+        let bestRow = 0;
+        let bestScore = -1;
+
+        for (let r = 0; r < scanLimit; r++) {
+          const row = matrix[r];
+          if (!Array.isArray(row)) continue;
+          const nonEmpty = row.map((c) => String(c || '').trim()).filter(Boolean);
+          if (nonEmpty.length < 3) continue;
+
+          const colMap = autoMapColumns(row);
+          let matchedFields = 0;
+          Object.values(colMap).forEach((idx) => { if (idx >= 0) matchedFields++; });
+
+          let score = matchedFields * 10;
+          if (colMap.date >= 0) score += 15;
+          if (colMap.spend >= 0) score += 15;
+          if (colMap.campaign_name >= 0) score += 12;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestRow = r;
+          }
+        }
+        return bestRow;
+      }
+
+      function guessPlatformFromHeaders(headers) {
+        const joined = headers.map((h) => String(h || '').toLowerCase()).join(' | ');
+        if (
+          joined.includes('total spent') ||
+          joined.includes('start date (in utc)') ||
+          joined.includes('campaign group') ||
+          joined.includes('lead gen form') ||
+          joined.includes('clicks to landing page')
+        ) return 'LinkedIn Ads';
+        if (
+          joined.includes('time period') ||
+          joined.includes('gregorian date') ||
+          joined.includes('ad distribution') ||
+          joined.includes('quality score') ||
+          (joined.includes('spend') && joined.includes('revenue') && joined.includes('campaign'))
+        ) return 'Microsoft Ads';
+        if (
+          joined.includes('amount spent') ||
+          joined.includes('reporting starts') ||
+          joined.includes('link clicks') ||
+          joined.includes('purchase conversion value')
+        ) return 'Meta Ads';
+        return 'Google Ads';
+      }
+
+      function isSummaryRow(row, colMap) {
+        if (!Array.isArray(row)) return true;
+        const nonEmpty = row.map((c) => String(c || '').trim()).filter(Boolean);
+        if (nonEmpty.length === 0) return true;
+
+        const summaryRegex = /^(?:total|grand total|subtotal|account total|campaign total|summary|all campaigns|applied filters|report generated|copyright)\b|^©/i;
+        const inspectCells = [row[0], row[1], row[2]];
+        if (colMap.campaign_name >= 0) inspectCells.push(row[colMap.campaign_name]);
+        if (colMap.date >= 0) inspectCells.push(row[colMap.date]);
+
+        for (const cell of inspectCells) {
+          const val = String(cell || '').trim();
+          if (val && summaryRegex.test(val)) return true;
+        }
+        if (colMap.campaign_name >= 0) {
+          const campVal = String(row[colMap.campaign_name] || '').trim();
+          if (!campVal || campVal === '--' || campVal === '—') return true;
+        }
+        return false;
+      }
+
+      function transformRowsWithMapping(dataRows, colMap, fallbackPlatform) {
+        const parsed = [];
+        let skippedSummary = 0;
+        let skippedInvalid = 0;
+
+        dataRows.forEach((row) => {
+          if (isSummaryRow(row, colMap)) {
+            skippedSummary++;
+            return;
+          }
+          const rawDate = colMap.date >= 0 ? row[colMap.date] : '';
+          const date = parseFlexibleDate(rawDate);
+          const campaign = colMap.campaign_name >= 0 ? String(row[colMap.campaign_name] || '').trim() : '';
+
+          if (!date || !campaign) {
+            skippedInvalid++;
+            return;
+          }
+
+          const rawPlatform = colMap.platform >= 0 ? row[colMap.platform] : '';
+          const platform = normalizePlatformName(rawPlatform, fallbackPlatform);
+
+          parsed.push({
+            date,
+            platform,
+            campaign_name: campaign,
+            spend: colMap.spend >= 0 ? Math.max(0, parseNumeric(row[colMap.spend])) : 0,
+            impressions: colMap.impressions >= 0 ? Math.max(0, Math.round(parseNumeric(row[colMap.impressions]))) : 0,
+            clicks: colMap.clicks >= 0 ? Math.max(0, Math.round(parseNumeric(row[colMap.clicks]))) : 0,
+            conversions: colMap.conversions >= 0 ? Math.max(0, parseNumeric(row[colMap.conversions])) : 0,
+            conversion_value: colMap.conversion_value >= 0 ? Math.max(0, parseNumeric(row[colMap.conversion_value])) : 0,
+          });
+        });
+
+        return { parsed, skippedSummary, skippedInvalid };
+      }
+
+      function handleCSVFile(file) {
+        if (!file) return;
+        if (typeof Papa === 'undefined') {
+          showToast('PapaParse library failed to load. Check your internet connection.', 'error');
+          return;
+        }
+        try {
+          Papa.parse(file, {
+            header: false,
+            skipEmptyLines: 'greedy',
+            complete: function (results) {
+              if (!results || !Array.isArray(results.data) || results.data.length === 0) {
+                showToast('CSV appears empty or unreadable.', 'warning');
+                return;
+              }
+              openMappingModal(file.name, results.data);
+            },
+            error: function (err) {
+              showToast('Could not parse CSV: ' + (err && err.message ? err.message : 'Unknown error'), 'error');
+            },
+          });
+        } catch (err) {
+          showToast('Failed to read CSV file.', 'error');
+        }
+      }
+
+      function openMappingModal(fileName, matrix) {
+        const headerIdx = detectHeaderRowIndex(matrix);
+        const headers = (matrix[headerIdx] || []).map((h) => String(h || '').replace(/^\uFEFF/, '').trim());
+        const dataRows = matrix.slice(headerIdx + 1);
+        const colMap = autoMapColumns(headers);
+        const guessedPlatform = guessPlatformFromHeaders(headers);
+
+        state.pendingImport = { fileName, headers, dataRows, headerIdx, colMap };
+
+        document.getElementById('mappingFileSummary').textContent = `File: ${fileName} • Header detected on row ${headerIdx + 1}`;
+        document.getElementById('fallbackPlatformSelect').value = guessedPlatform;
+
+        const defaultMode = state.hasUserUploaded ? 'merge' : 'replace';
+        const modeInput = document.querySelector(`input[name="importMode"][value="${defaultMode}"]`);
+        if (modeInput) modeInput.checked = true;
+
+        renderMappingControls();
+        renderMappingPreview();
+        document.getElementById('mappingModal').classList.remove('hidden');
+      }
+
+      function closeMappingModal() {
+        document.getElementById('mappingModal').classList.add('hidden');
+        state.pendingImport = null;
+      }
+
+      function renderMappingControls() {
+        const imp = state.pendingImport;
+        if (!imp) return;
+        const grid = document.getElementById('mappingFieldsGrid');
+        const optionsHtml =
+          `<option value="-1">— Not mapped —</option>` +
+          imp.headers.map((h, i) => `<option value="${i}">${escapeHTML(h || `Column ${i + 1}`)}</option>`).join('');
+
+        grid.innerHTML = FIELD_DEFINITIONS.map((f) => `
+          <div>
+            <label for="map_${f.key}" class="block text-[11px] font-bold text-slate-700 mb-1">
+              ${escapeHTML(f.label)} ${f.required ? '<span class="text-rose-500">*</span>' : ''}
+            </label>
+            <select id="map_${f.key}" data-map-key="${f.key}" class="mapping-select w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+              ${optionsHtml}
+            </select>
+          </div>
+        `).join('');
+
+        FIELD_DEFINITIONS.forEach((f) => {
+          const sel = document.getElementById(`map_${f.key}`);
+          if (sel) {
+            sel.value = String(imp.colMap[f.key] != null ? imp.colMap[f.key] : -1);
+            sel.addEventListener('change', (e) => {
+              imp.colMap[f.key] = parseInt(e.target.value, 10);
+              renderMappingPreview();
+            });
+          }
+        });
+      }
+
+      function renderMappingPreview() {
+        const imp = state.pendingImport;
+        if (!imp) return;
+        const fallbackPlatform = document.getElementById('fallbackPlatformSelect').value || 'Google Ads';
+        const { parsed, skippedSummary, skippedInvalid } = transformRowsWithMapping(imp.dataRows, imp.colMap, fallbackPlatform);
+
+        document.getElementById('mappingCleanupStats').textContent = `${imp.headerIdx} title row${imp.headerIdx === 1 ? '' : 's'} • ${skippedSummary + skippedInvalid} summary/invalid row${skippedSummary + skippedInvalid === 1 ? '' : 's'} skipped`;
+        document.getElementById('mappingValidCount').textContent = `${inrFormatter0.format(parsed.length)} valid row${parsed.length === 1 ? '' : 's'}`;
+
+        const tbody = document.getElementById('mappingPreviewBody');
+        const preview = parsed.slice(0, 5);
+        if (preview.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-xs text-rose-600 font-medium">No valid rows found with this mapping. Check Date, Campaign Name, and Spend columns.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = preview.map((r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 whitespace-nowrap text-slate-700">${escapeHTML(r.date)}</td>
+            <td class="px-3 py-2 whitespace-nowrap text-slate-600">${escapeHTML(r.platform)}</td>
+            <td class="px-3 py-2 font-medium text-slate-900 max-w-[200px] truncate">${escapeHTML(r.campaign_name)}</td>
+            <td class="px-3 py-2 text-right font-semibold text-slate-900">${formatINR(r.spend)}</td>
+            <td class="px-3 py-2 text-right text-slate-600">${formatInt(r.impressions)}</td>
+            <td class="px-3 py-2 text-right text-slate-600">${formatInt(r.clicks)}</td>
+            <td class="px-3 py-2 text-right text-slate-700">${Number.isInteger(r.conversions) ? r.conversions : r.conversions.toFixed(1)}</td>
+            <td class="px-3 py-2 text-right text-slate-700">${formatINR(r.conversion_value)}</td>
+          </tr>
+        `).join('');
+      }
+
+      function confirmMappingAndIngest() {
+        const imp = state.pendingImport;
+        if (!imp) return;
+        const fallbackPlatform = document.getElementById('fallbackPlatformSelect').value || 'Google Ads';
+        const { parsed } = transformRowsWithMapping(imp.dataRows, imp.colMap, fallbackPlatform);
+
+        if (parsed.length === 0) {
+          showToast('No valid rows to import. Please adjust the column mapping.', 'warning');
+          return;
+        }
+
+        const modeInput = document.querySelector('input[name="importMode"]:checked');
+        const mode = modeInput ? modeInput.value : 'replace';
+
+        if (mode === 'merge') {
+          state.rows = state.rows.concat(parsed);
+          state.sourceLabel = 'Multi-File Workspace';
+          state.sourceMeta = `Merged ${imp.fileName} (${parsed.length} rows) • ${state.rows.length} total rows`;
+        } else {
+          state.rows = parsed;
+          state.sourceLabel = imp.fileName;
+          state.sourceMeta = `Loaded ${parsed.length} rows from ${imp.fileName}`;
+        }
+
+        const tempMonths = getAvailableMonths(state.rows);
+        const latestMonth = tempMonths[tempMonths.length - 1];
+        const daysTotal = getDaysInMonth(latestMonth);
+        const latestRows = state.rows.filter((r) => r.date.startsWith(latestMonth));
+        const uniqueDates = new Set(latestRows.map((r) => r.date));
+        const elapsed = Math.max(1, uniqueDates.size);
+
+        const campSpendMap = new Map();
+        latestRows.forEach((r) => {
+          campSpendMap.set(r.campaign_name, (campSpendMap.get(r.campaign_name) || 0) + r.spend);
+        });
+        campSpendMap.forEach((spend, name) => {
+          if (state.budgets[name] == null) {
+            const proj = safeDivide(spend, elapsed, spend) * daysTotal;
+            state.budgets[name] = Math.max(5000, Math.round(proj / 5000) * 5000);
+          }
+        });
+        saveBudgetsToStorage();
+
+        state.hasUserUploaded = true;
+        state.chartFilter = 'ALL';
+        closeMappingModal();
+        syncMonthAndDateDefaults(true);
+        renderAll();
+        showToast(`Imported ${parsed.length} rows from ${imp.fileName}.`, 'success');
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 6. PACING CALCULATIONS & ANOMALY DETECTION ENGINE                   */
+      /* ------------------------------------------------------------------- */
+      function getAvailableMonths(rows) {
+        const set = new Set();
+        rows.forEach((r) => {
+          if (r.date && r.date.length >= 7) set.add(r.date.slice(0, 7));
+        });
+        return Array.from(set).sort();
+      }
+
+      function syncMonthAndDateDefaults(forceLatest = false) {
+        const months = getAvailableMonths(state.rows);
+        const monthSel = document.getElementById('monthSelect');
+
+        if (months.length === 0) {
+          monthSel.innerHTML = `<option value="">No data</option>`;
+          state.selectedMonth = null;
+          return;
+        }
+
+        monthSel.innerHTML = months
+          .map((m) => `<option value="${escapeHTML(m)}">${escapeHTML(formatMonthLabel(m))}</option>`)
+          .join('');
+
+        if (forceLatest || !state.selectedMonth || !months.includes(state.selectedMonth)) {
+          state.selectedMonth = months[months.length - 1];
+        }
+        monthSel.value = state.selectedMonth;
+
+        const monthDays = state.rows
+          .filter((r) => r.date.startsWith(state.selectedMonth))
+          .map((r) => parseInt(r.date.slice(8, 10), 10))
+          .filter((d) => !isNaN(d));
+        const totalDays = getDaysInMonth(state.selectedMonth);
+        const maxDay = monthDays.length > 0 ? Math.max(...monthDays) : totalDays;
+        state.asOfDay = Math.min(totalDays, Math.max(1, maxDay));
+        const dayInput = document.getElementById('asOfDayInput');
+        dayInput.max = String(totalDays);
+        dayInput.value = String(state.asOfDay);
+      }
+
+      function aggregateByCampaignAndDate(rows) {
+        const map = new Map();
+        rows.forEach((r) => {
+          const key = `${r.platform}|||${r.campaign_name}|||${r.date}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              date: r.date,
+              platform: r.platform,
+              campaign_name: r.campaign_name,
+              spend: 0,
+              impressions: 0,
+              clicks: 0,
+              conversions: 0,
+              conversion_value: 0,
+            });
+          }
+          const acc = map.get(key);
+          acc.spend += r.spend;
+          acc.impressions += r.impressions;
+          acc.clicks += r.clicks;
+          acc.conversions += r.conversions;
+          acc.conversion_value += r.conversion_value;
+        });
+        return Array.from(map.values());
+      }
+
+      function computePacingMetrics(monthRows, ctx) {
+        const campMap = new Map();
+        monthRows.forEach((r) => {
+          const key = `${r.platform}|||${r.campaign_name}`;
+          if (!campMap.has(key)) {
+            campMap.set(key, {
+              key,
+              platform: r.platform,
+              campaign: r.campaign_name,
+              spend: 0,
+              impressions: 0,
+              clicks: 0,
+              conversions: 0,
+              conversion_value: 0,
+            });
+          }
+          const acc = campMap.get(key);
+          acc.spend += r.spend;
+          acc.impressions += r.impressions;
+          acc.clicks += r.clicks;
+          acc.conversions += r.conversions;
+          acc.conversion_value += r.conversion_value;
+        });
+
+        const elapsedRatio = safeDivide(ctx.daysElapsed, ctx.totalDaysInMonth, 0);
+        const items = [];
+        let totBudget = 0, totSpend = 0, totImpr = 0, totClicks = 0, totConv = 0, totVal = 0;
+
+        campMap.forEach((c) => {
+          const budget = Math.max(0, Number(state.budgets[c.campaign] || 0));
+          const remaining = budget - c.spend;
+          const expected = budget * elapsedRatio;
+          const pacing = budget > 0 && expected > 0 ? (c.spend / expected) * 100 : null;
+          const variance = c.spend - expected;
+          const runRate = budget > 0
+            ? (ctx.daysRemaining > 0 ? Math.max(0, remaining) / ctx.daysRemaining : 0)
+            : null;
+          const projected = ctx.daysElapsed > 0 ? (c.spend / ctx.daysElapsed) * ctx.totalDaysInMonth : 0;
+
+          let status = 'UNSET';
+          if (budget > 0 && pacing != null) {
+            if (pacing > 110) status = 'OVER';
+            else if (pacing < 90) status = 'UNDER';
+            else status = 'ON_TRACK';
+          }
+
+          totBudget += budget;
+          totSpend += c.spend;
+          totImpr += c.impressions;
+          totClicks += c.clicks;
+          totConv += c.conversions;
+          totVal += c.conversion_value;
+
+          items.push({
+            ...c,
+            budget,
+            remaining,
+            expected,
+            pacing,
+            variance,
+            runRate,
+            projected,
+            status,
+            ctr: safeDivide(c.clicks * 100, c.impressions, 0),
+          });
+        });
+
+        const totRemaining = totBudget - totSpend;
+        const totExpected = totBudget * elapsedRatio;
+        const totPacing = totBudget > 0 && totExpected > 0 ? (totSpend / totExpected) * 100 : null;
+        const totVariance = totSpend - totExpected;
+        const totRunRate = totBudget > 0
+          ? (ctx.daysRemaining > 0 ? Math.max(0, totRemaining) / ctx.daysRemaining : 0)
+          : null;
+        const totProjected = ctx.daysElapsed > 0 ? (totSpend / ctx.daysElapsed) * ctx.totalDaysInMonth : 0;
+
+        let totStatus = 'UNSET';
+        if (totBudget > 0 && totPacing != null) {
+          if (totPacing > 110) totStatus = 'OVER';
+          else if (totPacing < 90) totStatus = 'UNDER';
+          else totStatus = 'ON_TRACK';
+        }
+
+        return {
+          items,
+          total: {
+            budget: totBudget,
+            spend: totSpend,
+            remaining: totRemaining,
+            expected: totExpected,
+            pacing: totPacing,
+            variance: totVariance,
+            runRate: totRunRate,
+            projected: totProjected,
+            status: totStatus,
+            impressions: totImpr,
+            clicks: totClicks,
+            conversions: totConv,
+            conversion_value: totVal,
+          },
+        };
+      }
+
+      function detectAnomalies(monthRows, thresholds) {
+        const grouped = new Map();
+        const agg = aggregateByCampaignAndDate(monthRows);
+        agg.forEach((r) => {
+          const key = `${r.platform}|||${r.campaign_name}`;
+          if (!grouped.has(key)) grouped.set(key, []);
+          grouped.get(key).push(r);
+        });
+
+        const alerts = [];
+        const dayMap = new Map();
+        function addDayFlag(date, alertObj) {
+          if (!dayMap.has(date)) dayMap.set(date, []);
+          dayMap.get(date).push(alertObj);
+        }
+
+        grouped.forEach((series) => {
+          series.sort((a, b) => a.date.localeCompare(b.date));
+          const platform = series[0].platform;
+          const campaign = series[0].campaign_name;
+
+          for (let i = 0; i < series.length; i++) {
+            const cur = series[i];
+            if (i < 3) continue;
+            const prevWindow = series.slice(Math.max(0, i - 7), i);
+            const avgSpend = prevWindow.reduce((s, x) => s + x.spend, 0) / prevWindow.length;
+
+            if (avgSpend > 0 && cur.spend > avgSpend * (1 + thresholds.spendSpikePct / 100)) {
+              const deltaPct = ((cur.spend - avgSpend) / avgSpend) * 100;
+              const obj = {
+                type: 'SPEND_SPIKE',
+                severity: deltaPct >= 60 ? 'CRITICAL' : 'WARNING',
+                platform,
+                campaign,
+                date: cur.date,
+                endDate: cur.date,
+                title: `Spend Spike (+${deltaPct.toFixed(0)}%)`,
+                detail: `Spent ${formatINR(cur.spend)} vs. 7-day avg ${formatINR(avgSpend)} (+${deltaPct.toFixed(1)}%, threshold >${thresholds.spendSpikePct}%).`,
+              };
+              alerts.push(obj);
+              addDayFlag(cur.date, obj);
+            }
+
+            const prevImpr = prevWindow.reduce((s, x) => s + x.impressions, 0);
+            const prevClicks = prevWindow.reduce((s, x) => s + x.clicks, 0);
+            if (cur.impressions >= 100 && prevImpr >= 300) {
+              const prevCtr = safeDivide(prevClicks, prevImpr, 0);
+              const curCtr = safeDivide(cur.clicks, cur.impressions, 0);
+              if (prevCtr > 0 && curCtr < prevCtr * (1 - thresholds.ctrDropPct / 100)) {
+                const dropPct = ((prevCtr - curCtr) / prevCtr) * 100;
+                const obj = {
+                  type: 'CTR_DROP',
+                  severity: dropPct >= 40 ? 'CRITICAL' : 'WARNING',
+                  platform,
+                  campaign,
+                  date: cur.date,
+                  endDate: cur.date,
+                  title: `CTR Drop (-${dropPct.toFixed(0)}%)`,
+                  detail: `CTR fell to ${(curCtr * 100).toFixed(2)}% vs. 7-day avg ${(prevCtr * 100).toFixed(2)}% (-${dropPct.toFixed(1)}%, threshold >${thresholds.ctrDropPct}%).`,
+                };
+                alerts.push(obj);
+                addDayFlag(cur.date, obj);
+              }
+            }
+          }
+
+          let streak = [];
+          function flushStreak() {
+            if (streak.length >= thresholds.trackingMinDays) {
+              const totalSpendLost = streak.reduce((s, x) => s + x.spend, 0);
+              const startDate = streak[0].date;
+              const endDate = streak[streak.length - 1].date;
+              const obj = {
+                type: 'TRACKING_BREAK',
+                severity: 'CRITICAL',
+                platform,
+                campaign,
+                date: startDate,
+                endDate,
+                title: `Tracking Break (${streak.length} days, 0 conv.)`,
+                detail: `Spent ${formatINR(totalSpendLost)} with 0 conversions across ${streak.length} consecutive days (${formatDateShort(startDate)} – ${formatDateShort(endDate)}). Check pixel/tag firing.`,
+              };
+              alerts.push(obj);
+              streak.forEach((d) => addDayFlag(d.date, obj));
+            }
+            streak = [];
+          }
+
+          for (let i = 0; i < series.length; i++) {
+            const cur = series[i];
+            if (cur.spend > thresholds.trackingMinSpend && cur.conversions === 0) streak.push(cur);
+            else flushStreak();
+          }
+          flushStreak();
+        });
+
+        alerts.sort((a, b) => {
+          const sevDiff = (b.severity === 'CRITICAL' ? 1 : 0) - (a.severity === 'CRITICAL' ? 1 : 0);
+          if (sevDiff !== 0) return sevDiff;
+          return b.endDate.localeCompare(a.endDate);
+        });
+
+        return { alerts, dayMap };
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 7. BADGE HELPERS                                                    */
+      /* ------------------------------------------------------------------- */
+      function getStatusBadgeClasses(status) {
+        if (status === 'OVER') return 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20';
+        if (status === 'ON_TRACK') return 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20';
+        if (status === 'UNDER') return 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20';
+        return 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-300';
+      }
+
+      function getStatusLabel(status) {
+        if (status === 'OVER') return 'Over-pacing';
+        if (status === 'ON_TRACK') return 'On Track';
+        if (status === 'UNDER') return 'Under-pacing';
+        return 'No Budget';
+      }
+
+      function getPlatformBadgeClasses(platform) {
+        if (platform === 'Google Ads') return 'bg-amber-50 text-amber-800 ring-amber-600/20';
+        if (platform === 'Meta Ads') return 'bg-sky-50 text-sky-700 ring-sky-600/20';
+        if (platform === 'LinkedIn Ads') return 'bg-blue-50 text-blue-800 ring-blue-700/20';
+        if (platform === 'Microsoft Ads') return 'bg-teal-50 text-teal-800 ring-teal-600/20';
+        return 'bg-slate-100 text-slate-700 ring-slate-300';
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 8. UI RENDERING (KPIs, Charts, Table, Alerts, Digest)               */
+      /* ------------------------------------------------------------------- */
+      function updateSectionVisibility() {
+        const tab = state.activeTab;
+        const isProjects = tab === 'projects';
+        const hasData = state.rows.length > 0 && state.selectedMonth;
+
+        document.getElementById('sectionProjects').classList.toggle('hidden', !isProjects);
+        document.getElementById('sectionUploadBar').classList.toggle('hidden', isProjects);
+
+        if (isProjects) {
+          document.getElementById('emptyState').classList.add('hidden');
+          document.getElementById('sectionKPIs').classList.add('hidden');
+          document.getElementById('sectionCharts').classList.add('hidden');
+          document.getElementById('sectionBudgets').classList.add('hidden');
+          document.getElementById('sectionAlerts').classList.add('hidden');
+          document.getElementById('sectionDigest').classList.add('hidden');
+          return;
+        }
+
+        document.getElementById('emptyState').classList.toggle('hidden', hasData);
+        document.getElementById('periodControlBar').classList.toggle('hidden', !hasData);
+
+        if (!hasData) {
+          document.getElementById('sectionKPIs').classList.add('hidden');
+          document.getElementById('sectionCharts').classList.add('hidden');
+          document.getElementById('sectionBudgets').classList.add('hidden');
+          document.getElementById('sectionAlerts').classList.add('hidden');
+          document.getElementById('sectionDigest').classList.add('hidden');
+          return;
+        }
+
+        document.getElementById('sectionKPIs').classList.toggle('hidden', tab !== 'overview');
+        document.getElementById('sectionBudgets').classList.toggle('hidden', tab !== 'overview');
+        document.getElementById('sectionCharts').classList.toggle('hidden', tab !== 'overview' && tab !== 'charts');
+        document.getElementById('sectionAlerts').classList.toggle('hidden', tab !== 'alerts');
+        document.getElementById('sectionDigest').classList.toggle('hidden', tab !== 'alerts');
+
+        if (tab === 'overview' || tab === 'charts') {
+          requestAnimationFrame(() => {
+            if (state.charts.cumulative) state.charts.cumulative.resize();
+            if (state.charts.daily) state.charts.daily.resize();
+          });
+        }
+      }
+
+      function renderAll() {
+        document.getElementById('sourcePill').textContent = state.sourceLabel;
+        document.getElementById('sourceMetaText').textContent = state.sourceMeta || '100% browser-local processing • Strips title rows, summary totals, ₹/$/commas automatically';
+
+        updateSectionVisibility();
+        if (state.rows.length === 0 || !state.selectedMonth) {
+          document.getElementById('navAlertBadge').textContent = '0';
+          return;
+        }
+
+        const totalDaysInMonth = getDaysInMonth(state.selectedMonth);
+        const daysElapsed = Math.min(totalDaysInMonth, Math.max(1, state.asOfDay));
+        const daysRemaining = Math.max(0, totalDaysInMonth - daysElapsed);
+        const ctx = { monthKey: state.selectedMonth, totalDaysInMonth, daysElapsed, daysRemaining };
+
+        document.getElementById('daysContextLabel').textContent = `of ${totalDaysInMonth} days elapsed • ${daysRemaining} remaining`;
+
+        const monthRows = state.rows.filter((r) => {
+          if (!r.date.startsWith(state.selectedMonth)) return false;
+          const d = parseInt(r.date.slice(8, 10), 10);
+          return !isNaN(d) && d <= daysElapsed;
+        });
+
+        const pacing = computePacingMetrics(monthRows, ctx);
+        const { alerts, dayMap } = detectAnomalies(monthRows, state.thresholds);
+
+        state.lastComputed = { ctx, monthRows, pacing, alerts, dayMap };
+
+        renderKPIs(pacing.total, alerts);
+        renderChartFilterDropdown(pacing.items);
+
+        const alertPlatSel = document.getElementById('alertPlatformFilter');
+        const activePlats = Array.from(new Set(['Google Ads', 'Meta Ads', 'LinkedIn Ads', 'Microsoft Ads', ...pacing.items.map((i) => i.platform)]));
+        alertPlatSel.innerHTML = `<option value="ALL">All Platforms</option>` + activePlats.map((p) => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');
+        alertPlatSel.value = activePlats.includes(state.alertPlatformFilter) ? state.alertPlatformFilter : 'ALL';
+        state.alertPlatformFilter = alertPlatSel.value;
+
+        renderCharts(monthRows, pacing, ctx);
+        renderBudgetTable(pacing);
+        renderAlerts(alerts);
+        renderDigestPreview();
+      }
+
+      function renderKPIs(total, alerts) {
+        document.getElementById('kpiSpend').textContent = formatINR(total.spend);
+        document.getElementById('kpiSpendSub').textContent = `vs. ${formatINR(total.expected)} expected`;
+
+        document.getElementById('kpiBudget').textContent = formatINR(total.budget);
+        document.getElementById('kpiBudgetSub').textContent = `Remaining: ${formatINR(total.remaining)}`;
+
+        const badge = document.getElementById('kpiPacingBadge');
+        badge.className = `inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${getStatusBadgeClasses(total.status)}`;
+        badge.textContent = getStatusLabel(total.status);
+
+        document.getElementById('kpiPacing').textContent = formatPct(total.pacing, 1);
+        const varSign = total.variance >= 0 ? '+' : '';
+        document.getElementById('kpiVariance').textContent = `Variance: ${varSign}${formatINR(total.variance)}`;
+
+        document.getElementById('kpiProjected').textContent = formatINR(total.projected);
+        document.getElementById('kpiRunRate').textContent = total.runRate != null
+          ? `Req. daily: ${formatINR(total.runRate)}/day`
+          : 'Req. daily: —';
+
+        const spikes = alerts.filter((a) => a.type === 'SPEND_SPIKE').length;
+        const tracks = alerts.filter((a) => a.type === 'TRACKING_BREAK').length;
+        const ctrs = alerts.filter((a) => a.type === 'CTR_DROP').length;
+
+        document.getElementById('kpiAlerts').textContent = String(alerts.length);
+        document.getElementById('kpiAlertsSub').textContent = `${spikes} spike${spikes === 1 ? '' : 's'} • ${tracks} tracking • ${ctrs} CTR`;
+
+        const navBadge = document.getElementById('navAlertBadge');
+        navBadge.textContent = String(alerts.length);
+        navBadge.className = alerts.length > 0
+          ? 'inline-flex items-center justify-center rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 tabular-nums'
+          : 'inline-flex items-center justify-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 tabular-nums';
+      }
+
+      function renderChartFilterDropdown(items) {
+        const sel = document.getElementById('chartFilterSelect');
+        const platforms = Array.from(new Set(items.map((i) => i.platform))).sort();
+        const validValues = new Set(['ALL']);
+
+        let html = `<option value="ALL">All Platforms &amp; Campaigns</option>`;
+        if (platforms.length > 0) {
+          html += `<optgroup label="By Platform">`;
+          platforms.forEach((p) => {
+            const val = `PLATFORM:${p}`;
+            validValues.add(val);
+            html += `<option value="${escapeHTML(val)}">${escapeHTML(p)}</option>`;
+          });
+          html += `</optgroup>`;
+        }
+        if (items.length > 0) {
+          html += `<optgroup label="By Campaign">`;
+          items.forEach((i) => {
+            const val = `CAMP:${i.key}`;
+            validValues.add(val);
+            html += `<option value="${escapeHTML(val)}">${escapeHTML(i.platform)} — ${escapeHTML(i.campaign)}</option>`;
+          });
+          html += `</optgroup>`;
+        }
+        sel.innerHTML = html;
+        if (!validValues.has(state.chartFilter)) state.chartFilter = 'ALL';
+        sel.value = state.chartFilter;
+      }
+
+      function getFilteredScopeSeries(monthRows, pacing, ctx, alerts) {
+        const scope = state.chartFilter;
+        let scopedRows = monthRows;
+        let scopeBudget = pacing.total.budget;
+        let scopeLabel = 'Portfolio total';
+        let scopedAlerts = alerts;
+
+        if (scope.startsWith('PLATFORM:')) {
+          const p = scope.slice('PLATFORM:'.length);
+          scopedRows = monthRows.filter((r) => r.platform === p);
+          scopeBudget = pacing.items.filter((i) => i.platform === p).reduce((s, i) => s + i.budget, 0);
+          scopedAlerts = alerts.filter((a) => a.platform === p);
+          scopeLabel = p;
+        } else if (scope.startsWith('CAMP:')) {
+          const k = scope.slice('CAMP:'.length);
+          const [p, c] = k.split('|||');
+          scopedRows = monthRows.filter((r) => r.platform === p && r.campaign_name === c);
+          const item = pacing.items.find((i) => i.key === k);
+          scopeBudget = item ? item.budget : 0;
+          scopedAlerts = alerts.filter((a) => a.platform === p && a.campaign === c);
+          scopeLabel = c;
+        }
+
+        const dailySpend = new Map();
+        scopedRows.forEach((r) => {
+          dailySpend.set(r.date, (dailySpend.get(r.date) || 0) + r.spend);
+        });
+
+        const scopedDayFlags = new Map();
+        scopedAlerts.forEach((a) => {
+          if (a.type === 'TRACKING_BREAK') {
+            const startD = parseInt(a.date.slice(8, 10), 10);
+            const endD = parseInt(a.endDate.slice(8, 10), 10);
+            for (let d = startD; d <= endD; d++) {
+              const iso = `${ctx.monthKey}-${String(d).padStart(2, '0')}`;
+              if (!scopedDayFlags.has(iso)) scopedDayFlags.set(iso, []);
+              scopedDayFlags.get(iso).push(a);
+            }
+          } else {
+            if (!scopedDayFlags.has(a.date)) scopedDayFlags.set(a.date, []);
+            scopedDayFlags.get(a.date).push(a);
+          }
+        });
+
+        const labels = [], dailyValues = [], actualCum = [], idealCum = [], barColors = [], barAnomalies = [];
+        let running = 0;
+        const dailyIdeal = safeDivide(scopeBudget, ctx.totalDaysInMonth, 0);
+        const monthShort = MONTH_NAMES[parseInt(ctx.monthKey.slice(5, 7), 10) - 1];
+
+        for (let d = 1; d <= ctx.totalDaysInMonth; d++) {
+          const iso = `${ctx.monthKey}-${String(d).padStart(2, '0')}`;
+          labels.push(`${d} ${monthShort}`);
+          idealCum.push(Math.round(dailyIdeal * d));
+
+          if (d <= ctx.daysElapsed) {
+            const spend = dailySpend.get(iso) || 0;
+            running += spend;
+            dailyValues.push(spend);
+            actualCum.push(running);
+            const flags = scopedDayFlags.get(iso) || [];
+            barAnomalies.push(flags);
+            barColors.push(flags.length > 0 ? '#e11d48' : '#818cf8');
+          } else {
+            dailyValues.push(null);
+            actualCum.push(null);
+            barAnomalies.push([]);
+            barColors.push('#e2e8f0');
+          }
+        }
+
+        return { labels, dailyValues, actualCum, idealCum, barColors, barAnomalies, scopeLabel, scopeBudget };
+      }
+
+      function renderCharts(monthRows, pacing, ctx) {
+        if (typeof Chart === 'undefined') return;
+        const alerts = state.lastComputed ? state.lastComputed.alerts : [];
+        const data = getFilteredScopeSeries(monthRows, pacing, ctx, alerts);
+
+        document.getElementById('cumChartSub').textContent = `${data.scopeLabel} • Target: ${formatINR(data.scopeBudget)}`;
+        const anomalyDayCount = data.barAnomalies.filter((arr) => arr.length > 0).length;
+        document.getElementById('dailyChartSub').textContent = anomalyDayCount > 0
+          ? `${anomalyDayCount} flagged anomaly day${anomalyDayCount === 1 ? '' : 's'} highlighted in red`
+          : 'No anomaly days in selected scope';
+
+        if (state.charts.cumulative) {
+          state.charts.cumulative.destroy();
+          state.charts.cumulative = null;
+        }
+        if (state.charts.daily) {
+          state.charts.daily.destroy();
+          state.charts.daily = null;
+        }
+
+        try {
+          const cumCtx = document.getElementById('cumulativeChart').getContext('2d');
+          state.charts.cumulative = new Chart(cumCtx, {
+            type: 'line',
+            data: {
+              labels: data.labels,
+              datasets: [
+                {
+                  label: 'Actual Cumulative Spend',
+                  data: data.actualCum,
+                  borderColor: '#4f46e5',
+                  backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                  borderWidth: 2.5,
+                  pointRadius: 0,
+                  pointHoverRadius: 5,
+                  pointHoverBackgroundColor: '#4f46e5',
+                  fill: true,
+                  tension: 0.25,
+                  spanGaps: false,
+                },
+                {
+                  label: 'Ideal Pacing Target',
+                  data: data.idealCum,
+                  borderColor: '#94a3b8',
+                  borderDash: [6, 5],
+                  borderWidth: 2,
+                  pointRadius: 0,
+                  pointHoverRadius: 4,
+                  fill: false,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: '#0f172a',
+                  padding: 10,
+                  cornerRadius: 8,
+                  callbacks: {
+                    label: (c) => ` ${c.dataset.label}: ${c.parsed.y != null ? formatINR(c.parsed.y) : '—'}`,
+                  },
+                },
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { maxTicksLimit: 8, color: '#64748b', font: { size: 11 } },
+                },
+                y: {
+                  beginAtZero: true,
+                  grid: { color: '#f1f5f9' },
+                  ticks: { color: '#64748b', font: { size: 11 }, callback: (v) => formatCompactINR(v) },
+                },
+              },
+            },
+          });
+
+          const dailyCtx = document.getElementById('dailyChart').getContext('2d');
+          state.charts.daily = new Chart(dailyCtx, {
+            type: 'bar',
+            data: {
+              labels: data.labels.slice(0, ctx.daysElapsed),
+              datasets: [
+                {
+                  label: 'Daily Spend',
+                  data: data.dailyValues.slice(0, ctx.daysElapsed),
+                  backgroundColor: data.barColors.slice(0, ctx.daysElapsed),
+                  hoverBackgroundColor: data.barColors.slice(0, ctx.daysElapsed).map((c) => (c === '#e11d48' ? '#be123c' : '#4f46e5')),
+                  borderRadius: 5,
+                  borderSkipped: false,
+                  maxBarThickness: 28,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  backgroundColor: '#0f172a',
+                  padding: 10,
+                  cornerRadius: 8,
+                  callbacks: {
+                    label: (c) => ` Spend: ${formatINR(c.parsed.y)}`,
+                    afterLabel: (c) => {
+                      const flags = data.barAnomalies[c.dataIndex] || [];
+                      if (flags.length === 0) return [];
+                      return flags.map((f) => ` ⚠ ${f.campaign}: ${f.title}`);
+                    },
+                  },
+                },
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { maxTicksLimit: 10, color: '#64748b', font: { size: 11 } },
+                },
+                y: {
+                  beginAtZero: true,
+                  grid: { color: '#f1f5f9' },
+                  ticks: { color: '#64748b', font: { size: 11 }, callback: (v) => formatCompactINR(v) },
+                },
+              },
+            },
+          });
+        } catch (err) {
+          // Non-blocking fallback
+        }
+      }
+
+      function renderBudgetTable(pacing) {
+        const tbody = document.getElementById('budgetTableBody');
+        const search = state.budgetSearch.trim().toLowerCase();
+        const statusFilter = state.budgetStatusFilter;
+
+        const filtered = pacing.items.filter((i) => {
+          if (statusFilter !== 'ALL' && i.status !== statusFilter) return false;
+          if (search && !i.campaign.toLowerCase().includes(search) && !i.platform.toLowerCase().includes(search)) return false;
+          return true;
+        });
+
+        const sortKey = state.sortKey;
+        const dir = state.sortDir === 'asc' ? 1 : -1;
+        filtered.sort((a, b) => {
+          if (sortKey === 'campaign') return a.campaign.localeCompare(b.campaign) * dir;
+          const va = a[sortKey] == null ? -Infinity : Number(a[sortKey]);
+          const vb = b[sortKey] == null ? -Infinity : Number(b[sortKey]);
+          return (va - vb) * dir;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="10" class="px-5 py-8 text-center text-xs text-slate-500">No campaigns match the current search or status filter.</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map((item) => {
+            const platBadge = getPlatformBadgeClasses(item.platform);
+            const varSign = item.variance >= 0 ? '+' : '';
+            const varColor = item.status === 'OVER' ? 'text-rose-600' : item.status === 'UNDER' ? 'text-amber-700' : 'text-slate-700';
+
+            return `
+              <tr data-row-key="${escapeHTML(item.key)}" class="hover:bg-slate-50/80 transition">
+                <td class="px-5 py-3">
+                  <div class="font-semibold text-slate-900 max-w-[230px] truncate" title="${escapeHTML(item.campaign)}">${escapeHTML(item.campaign)}</div>
+                  <span class="mt-0.5 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${platBadge}">${escapeHTML(item.platform)}</span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2 py-1 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+                    <span class="text-xs font-semibold text-slate-400 mr-1">₹</span>
+                    <input type="number" min="0" step="1000" value="${item.budget}" data-budget-input="${escapeHTML(item.campaign)}" class="no-spin w-24 text-right text-xs font-bold text-slate-900 tabular-nums focus:outline-none bg-transparent" aria-label="Monthly budget for ${escapeHTML(item.campaign)}" />
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">${formatINR(item.spend)}</td>
+                <td data-cell="remaining" class="px-4 py-3 text-right tabular-nums ${item.remaining < 0 ? 'font-bold text-rose-600' : 'text-slate-700'}">${formatINR(item.remaining)}</td>
+                <td data-cell="expected" class="px-4 py-3 text-right text-slate-600 tabular-nums">${formatINR(item.expected)}</td>
+                <td data-cell="pacing" class="px-4 py-3 text-center">
+                  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${getStatusBadgeClasses(item.status)}">
+                    ${formatPct(item.pacing, 1)}
+                  </span>
+                </td>
+                <td data-cell="variance" class="px-4 py-3 text-right font-semibold tabular-nums ${varColor}">${varSign}${formatINR(item.variance)}</td>
+                <td data-cell="runRate" class="px-4 py-3 text-right text-slate-700 tabular-nums">${item.runRate != null ? formatINR(item.runRate) + '/d' : '—'}</td>
+                <td data-cell="projected" class="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">${formatINR(item.projected)}</td>
+                <td class="px-4 py-3 text-center">
+                  <button type="button" data-inspect-camp="${escapeHTML(item.key)}" title="Inspect this campaign on charts" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        renderBudgetTotalsRow(pacing.total);
+      }
+
+      function renderBudgetTotalsRow(total) {
+        const varSign = total.variance >= 0 ? '+' : '';
+        document.getElementById('budgetTableFoot').innerHTML = `
+          <tr>
+            <td class="px-5 py-3 text-xs uppercase tracking-wider text-slate-700">Portfolio Total</td>
+            <td class="px-4 py-3 text-right tabular-nums">${formatINR(total.budget)}</td>
+            <td class="px-4 py-3 text-right tabular-nums">${formatINR(total.spend)}</td>
+            <td class="px-4 py-3 text-right tabular-nums ${total.remaining < 0 ? 'text-rose-600' : ''}">${formatINR(total.remaining)}</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-600">${formatINR(total.expected)}</td>
+            <td class="px-4 py-3 text-center">
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${getStatusBadgeClasses(total.status)}">${formatPct(total.pacing, 1)}</span>
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums">${varSign}${formatINR(total.variance)}</td>
+            <td class="px-4 py-3 text-right tabular-nums">${total.runRate != null ? formatINR(total.runRate) + '/d' : '—'}</td>
+            <td class="px-4 py-3 text-right tabular-nums">${formatINR(total.projected)}</td>
+            <td class="px-4 py-3"></td>
+          </tr>
+        `;
+      }
+
+      function handleInlineBudgetInput(campaignName, rawVal, trEl) {
+        const amount = Math.max(0, parseNumeric(rawVal));
+        state.budgets[campaignName] = amount;
+        saveBudgetsToStorage();
+
+        if (!state.lastComputed) return;
+        const { ctx, monthRows, alerts } = state.lastComputed;
+        const pacing = computePacingMetrics(monthRows, ctx);
+        state.lastComputed.pacing = pacing;
+
+        const item = pacing.items.find((i) => i.campaign === campaignName);
+        if (item && trEl) {
+          const varSign = item.variance >= 0 ? '+' : '';
+          const remCell = trEl.querySelector('[data-cell="remaining"]');
+          const expCell = trEl.querySelector('[data-cell="expected"]');
+          const pacCell = trEl.querySelector('[data-cell="pacing"]');
+          const varCell = trEl.querySelector('[data-cell="variance"]');
+          const runCell = trEl.querySelector('[data-cell="runRate"]');
+          const proCell = trEl.querySelector('[data-cell="projected"]');
+
+          if (remCell) {
+            remCell.textContent = formatINR(item.remaining);
+            remCell.className = `px-4 py-3 text-right tabular-nums ${item.remaining < 0 ? 'font-bold text-rose-600' : 'text-slate-700'}`;
+          }
+          if (expCell) expCell.textContent = formatINR(item.expected);
+          if (pacCell) {
+            pacCell.innerHTML = `<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${getStatusBadgeClasses(item.status)}">${formatPct(item.pacing, 1)}</span>`;
+          }
+          if (varCell) {
+            varCell.textContent = `${varSign}${formatINR(item.variance)}`;
+            varCell.className = `px-4 py-3 text-right font-semibold tabular-nums ${item.status === 'OVER' ? 'text-rose-600' : item.status === 'UNDER' ? 'text-amber-700' : 'text-slate-700'}`;
+          }
+          if (runCell) runCell.textContent = item.runRate != null ? `${formatINR(item.runRate)}/d` : '—';
+          if (proCell) proCell.textContent = formatINR(item.projected);
+        }
+
+        renderBudgetTotalsRow(pacing.total);
+        renderKPIs(pacing.total, alerts);
+
+        if (state.charts.cumulative) {
+          const scope = getFilteredScopeSeries(monthRows, pacing, ctx, alerts);
+          state.charts.cumulative.data.datasets[1].data = scope.idealCum;
+          state.charts.cumulative.update('none');
+          document.getElementById('cumChartSub').textContent = `${scope.scopeLabel} • Target: ${formatINR(scope.scopeBudget)}`;
+        }
+        renderDigestPreview();
+      }
+
+      function renderAlerts(allAlerts) {
+        const container = document.getElementById('alertsListContainer');
+        const platFilter = state.alertPlatformFilter;
+        const typeFilter = state.alertTypeFilter;
+
+        const filtered = allAlerts.filter((a) => {
+          if (platFilter !== 'ALL' && a.platform !== platFilter) return false;
+          if (typeFilter !== 'ALL' && a.type !== typeFilter) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-6 text-center">
+              <p class="text-sm font-bold text-emerald-900">All clear under current sensitivity thresholds</p>
+              <p class="mt-1 text-xs text-emerald-700">Try lowering the Spend Spike or CTR Drop sliders, or switch filters to inspect other platforms.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map((a) => {
+          const isCritical = a.severity === 'CRITICAL';
+          const cardCls = isCritical ? 'border-rose-200 bg-rose-50/50' : 'border-amber-200 bg-amber-50/50';
+          const pillCls = a.type === 'TRACKING_BREAK'
+            ? 'bg-rose-600 text-white'
+            : a.type === 'SPEND_SPIKE'
+            ? 'bg-rose-100 text-rose-800 ring-1 ring-inset ring-rose-600/20'
+            : 'bg-amber-100 text-amber-900 ring-1 ring-inset ring-amber-600/20';
+          const typeLabel = a.type === 'TRACKING_BREAK' ? 'Tracking Break' : a.type === 'SPEND_SPIKE' ? 'Spend Spike' : 'CTR Drop';
+          const dateLabel = a.date === a.endDate ? formatDateShort(a.date) : `${formatDateShort(a.date)} – ${formatDateShort(a.endDate)}`;
+          const campKey = `${a.platform}|||${a.campaign}`;
+
+          return `
+            <div class="flex flex-col gap-3 rounded-xl border ${cardCls} p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${pillCls}">${typeLabel}</span>
+                  <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${getPlatformBadgeClasses(a.platform)}">${escapeHTML(a.platform)}</span>
+                  <span class="text-xs font-semibold text-slate-500">${escapeHTML(dateLabel)}</span>
+                </div>
+                <h3 class="mt-1.5 text-sm font-bold text-slate-900">${escapeHTML(a.campaign)} — ${escapeHTML(a.title)}</h3>
+                <p class="mt-0.5 text-xs text-slate-600 leading-relaxed">${escapeHTML(a.detail)}</p>
+              </div>
+              <button type="button" data-inspect-camp="${escapeHTML(campKey)}" class="shrink-0 self-start sm:self-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 transition cursor-pointer">
+                Inspect Chart
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 9. STAKEHOLDER DIGEST GENERATOR                                     */
+      /* ------------------------------------------------------------------- */
+      function buildStakeholderDigest(mode = 'slack') {
+        if (!state.lastComputed) return 'No campaign data loaded.';
+        const { ctx, pacing, alerts } = state.lastComputed;
+        const tot = pacing.total;
+        const b = mode === 'slack' ? '*' : '';
+        const monthText = formatMonthLabel(ctx.monthKey);
+        const varSign = tot.variance >= 0 ? '+' : '';
+
+        const overList = pacing.items.filter((i) => i.status === 'OVER');
+        const underList = pacing.items.filter((i) => i.status === 'UNDER');
+        const trackList = pacing.items.filter((i) => i.status === 'ON_TRACK');
+
+        const lines = [];
+        lines.push(`${b}Paid Media Pacing & Anomaly Digest — ${monthText}${b}`);
+        lines.push(`Window: Day ${ctx.daysElapsed} of ${ctx.totalDaysInMonth} (${ctx.daysRemaining} day${ctx.daysRemaining === 1 ? '' : 's'} remaining)`);
+        lines.push('');
+        lines.push(`${b}Portfolio Snapshot${b}`);
+        lines.push(`• Spend to Date: ${formatINR(tot.spend)} / ${formatINR(tot.budget)} (${formatPct(tot.pacing, 1)} • ${getStatusLabel(tot.status)})`);
+        lines.push(`• Variance vs. Expected: ${varSign}${formatINR(tot.variance)} (Expected: ${formatINR(tot.expected)})`);
+        lines.push(`• Projected Month-End Spend: ${formatINR(tot.projected)}`);
+        if (tot.runRate != null) {
+          lines.push(`• Required Daily Run Rate: ${formatINR(tot.runRate)}/day across remaining ${ctx.daysRemaining} day${ctx.daysRemaining === 1 ? '' : 's'}`);
+        }
+        lines.push('');
+        lines.push(`${b}Campaign Pacing Breakdown${b}`);
+        if (overList.length > 0) lines.push(`• Over-pacing (>110%): ${overList.map((i) => `${i.campaign} [${formatPct(i.pacing, 1)}]`).join(', ')}`);
+        if (trackList.length > 0) lines.push(`• On Track (90–110%): ${trackList.map((i) => `${i.campaign} [${formatPct(i.pacing, 1)}]`).join(', ')}`);
+        if (underList.length > 0) lines.push(`• Under-pacing (<90%): ${underList.map((i) => `${i.campaign} [${formatPct(i.pacing, 1)}]`).join(', ')}`);
+        lines.push('');
+        lines.push(`${b}Active Anomalies (${alerts.length})${b} [Spend Spike >${state.thresholds.spendSpikePct}%, CTR Drop >${state.thresholds.ctrDropPct}%, Tracking Break >₹1,000 / 2+ days]`);
+        if (alerts.length === 0) {
+          lines.push('• None detected under current sensitivity settings.');
+        } else {
+          alerts.forEach((a) => {
+            const dt = a.date === a.endDate ? formatDateShort(a.date) : `${formatDateShort(a.date)}–${formatDateShort(a.endDate)}`;
+            lines.push(`• [${a.platform}] ${a.campaign} (${dt}): ${a.title} — ${a.detail}`);
+          });
+        }
+        if (mode === 'email') {
+          lines.push('');
+          lines.push('Next Steps:');
+          lines.push('1. Verify conversion tags/pixels for any Tracking Break warnings immediately.');
+          lines.push('2. Rebalance daily caps on over-pacing / under-pacing campaigns to hit monthly targets.');
+        }
+        return lines.join('\n');
+      }
+
+      function renderDigestPreview() {
+        const text = buildStakeholderDigest(state.digestMode);
+        const inlineEl = document.getElementById('digestInlinePreview');
+        if (inlineEl) inlineEl.textContent = text;
+        const modalTa = document.getElementById('digestModalTextarea');
+        if (modalTa) modalTa.value = text;
+
+        document.querySelectorAll('.digest-mode-btn').forEach((btn) => {
+          const isActive = btn.getAttribute('data-digest-mode') === state.digestMode;
+          btn.className = isActive
+            ? 'digest-mode-btn rounded-md bg-white px-3 py-1 text-slate-900 shadow-sm cursor-pointer'
+            : 'digest-mode-btn rounded-md px-3 py-1 text-slate-500 hover:text-slate-900 cursor-pointer';
+        });
+      }
+
+      function openDigestModalAndCopy() {
+        renderDigestPreview();
+        const copied = copyTextToClipboard(buildStakeholderDigest(state.digestMode));
+        document.getElementById('digestModal').classList.remove('hidden');
+        document.getElementById('digestCopyStatus').classList.toggle('hidden', !copied);
+        if (copied) showToast('Stakeholder summary copied to clipboard!', 'success');
+      }
+
+      function closeDigestModal() {
+        document.getElementById('digestModal').classList.add('hidden');
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 10. BULK BUDGET EDIT MODAL                                          */
+      /* ------------------------------------------------------------------- */
+      function openBulkBudgetModal() {
+        const ta = document.getElementById('bulkBudgetTextarea');
+        const campaigns = state.lastComputed
+          ? state.lastComputed.pacing.items.map((i) => `${i.campaign}, ${i.budget}`)
+          : Object.entries(state.budgets).map(([k, v]) => `${k}, ${v}`);
+        ta.value = campaigns.join('\n');
+        document.getElementById('bulkBudgetModal').classList.remove('hidden');
+      }
+
+      function closeBulkBudgetModal() {
+        document.getElementById('bulkBudgetModal').classList.add('hidden');
+      }
+
+      function applyBulkBudgets() {
+        const raw = (document.getElementById('bulkBudgetTextarea').value || '').trim();
+        if (!raw) {
+          showToast('Paste at least one "Campaign Name, Budget" line.', 'warning');
+          return;
+        }
+        const parsed = typeof Papa !== 'undefined'
+          ? Papa.parse(raw, { header: false, skipEmptyLines: 'greedy' }).data
+          : raw.split(/\r?\n/).map((line) => line.split(/[\t,]/));
+
+        const knownLookup = new Map();
+        const allNames = new Set([...state.rows.map((r) => r.campaign_name), ...Object.keys(state.budgets)]);
+        allNames.forEach((n) => knownLookup.set(n.trim().toLowerCase(), n));
+
+        let updated = 0;
+        let skipped = 0;
+        parsed.forEach((cols) => {
+          if (!Array.isArray(cols) || cols.length < 2) { skipped++; return; }
+          const rawName = String(cols[0] || '').trim();
+          const rawAmt = String(cols[1] || '').trim();
+          if (!rawName || !rawAmt || /^campaign/i.test(rawName)) { skipped++; return; }
+          const canonicalName = knownLookup.get(rawName.toLowerCase()) || rawName;
+          state.budgets[canonicalName] = Math.max(0, parseNumeric(rawAmt));
+          updated++;
+        });
+
+        if (updated > 0) {
+          saveBudgetsToStorage();
+          closeBulkBudgetModal();
+          renderAll();
+          showToast(`Updated ${updated} monthly budget${updated === 1 ? '' : 's'}${skipped ? ` (${skipped} row${skipped === 1 ? '' : 's'} skipped)` : ''}.`, 'success');
+        } else {
+          showToast('No valid "Campaign Name, Budget" rows found.', 'warning');
+        }
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 11. TAB SWITCHING, DROPDOWNS & EVENT LISTENERS                      */
+      /* ------------------------------------------------------------------- */
+      function setActiveTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isActive = btn.getAttribute('data-tab') === tab;
+          btn.className = isActive
+            ? 'tab-btn inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer border-indigo-600 text-indigo-600'
+            : 'tab-btn inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700';
+        });
+        updateSectionVisibility();
+      }
+
+      function closeProjectsDropdown() {
+        const menu = document.getElementById('projectsDropdownMenu');
+        const btn = document.getElementById('btnProjectsDropdown');
+        if (menu) menu.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      function loadSampleIntoState(showNotice = true) {
+        const { rows, defaultBudgets } = generateSampleDataset();
+        state.rows = rows;
+        state.budgets = { ...defaultBudgets };
+        saveBudgetsToStorage();
+        state.sourceLabel = 'Sample Dataset (30 Days • Dec 2026)';
+        state.sourceMeta = 'Preloaded Google, Meta, LinkedIn & Microsoft Ads sample with Spend Spike (Dec 22), CTR Drop (Dec 26), and Tracking Break (Dec 29–30).';
+        state.chartFilter = 'ALL';
+        state.thresholds = { ...DEFAULT_THRESHOLDS };
+        document.getElementById('sliderSpendSpikeDash').value = String(DEFAULT_THRESHOLDS.spendSpikePct);
+        document.getElementById('sliderCtrDropDash').value = String(DEFAULT_THRESHOLDS.ctrDropPct);
+        document.getElementById('valSpendSpikeDash').textContent = `> ${DEFAULT_THRESHOLDS.spendSpikePct}%`;
+        document.getElementById('valCtrDropDash').textContent = `> ${DEFAULT_THRESHOLDS.ctrDropPct}%`;
+        syncMonthAndDateDefaults(true);
+        renderAll();
+        if (showNotice) showToast('Loaded 30-day multi-platform sample dataset (4 platforms, 3 seeded anomalies).', 'success');
+      }
+
+      function bindEvents() {
+        const fileInput = document.getElementById('csvFileInput');
+        const triggerBrowse = () => {
+          fileInput.value = '';
+          fileInput.click();
+        };
+
+        // Projects dropdown toggle + click outside
+        const ddBtn = document.getElementById('btnProjectsDropdown');
+        const ddMenu = document.getElementById('projectsDropdownMenu');
+        const ddWrap = document.getElementById('projectsDropdownWrap');
+        ddBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = ddMenu.classList.contains('hidden');
+          ddMenu.classList.toggle('hidden', !willOpen);
+          ddBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+        document.addEventListener('click', (e) => {
+          if (ddWrap && !ddWrap.contains(e.target)) closeProjectsDropdown();
+        });
+
+        // Copy Email button with toast confirmation
+        document.getElementById('btnCopyEmail').addEventListener('click', () => {
+          const ok = copyTextToClipboard(CONTACT_EMAIL);
+          if (ok) showToast(`Copied ${CONTACT_EMAIL} to clipboard!`, 'success');
+          else showToast(`Email: ${CONTACT_EMAIL}`, 'info');
+        });
+
+        // Projects tab quick navigation buttons
+        document.getElementById('btnBackToOverview').addEventListener('click', () => setActiveTab('overview'));
+        document.getElementById('btnOpenCurrentHub').addEventListener('click', () => setActiveTab('overview'));
+
+        // Upload buttons
+        document.getElementById('btnUploadHeader').addEventListener('click', triggerBrowse);
+        document.getElementById('btnBrowseInline').addEventListener('click', triggerBrowse);
+        document.getElementById('btnEmptyUpload').addEventListener('click', triggerBrowse);
+
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleCSVFile(file);
+        });
+
+        // Window drag-and-drop CSV upload
+        let dragCounter = 0;
+        const overlay = document.getElementById('dropOverlay');
+        window.addEventListener('dragenter', (e) => {
+          if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+            dragCounter++;
+            overlay.classList.remove('hidden');
+          }
+        });
+        window.addEventListener('dragover', (e) => {
+          if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+            e.preventDefault();
+          }
+        });
+        window.addEventListener('dragleave', () => {
+          dragCounter = Math.max(0, dragCounter - 1);
+          if (dragCounter === 0) overlay.classList.add('hidden');
+        });
+        window.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dragCounter = 0;
+          overlay.classList.add('hidden');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleCSVFile(file);
+        });
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setActiveTab(btn.getAttribute('data-tab')));
+        });
+        document.getElementById('btnViewAllAlerts').addEventListener('click', () => setActiveTab('alerts'));
+
+        // Sample loaders & test CSV downloads
+        document.getElementById('btnLoadSample').addEventListener('click', () => loadSampleIntoState(true));
+        document.getElementById('btnEmptySample').addEventListener('click', () => loadSampleIntoState(true));
+        document.getElementById('btnDlGoogleSample').addEventListener('click', () => downloadSampleCSV('google'));
+        document.getElementById('btnDlMetaSample').addEventListener('click', () => downloadSampleCSV('meta'));
+        document.getElementById('btnDlLinkedInSample').addEventListener('click', () => downloadSampleCSV('linkedin'));
+        document.getElementById('btnDlMicrosoftSample').addEventListener('click', () => downloadSampleCSV('microsoft'));
+
+        // Clear Data confirmation modal
+        document.getElementById('btnClearData').addEventListener('click', () => {
+          if (state.rows.length === 0) return;
+          document.getElementById('confirmClearModal').classList.remove('hidden');
+        });
+        document.getElementById('btnCancelClear').addEventListener('click', () => {
+          document.getElementById('confirmClearModal').classList.add('hidden');
+        });
+        document.getElementById('btnConfirmClear').addEventListener('click', () => {
+          state.rows = [];
+          state.selectedMonth = null;
+          state.hasUserUploaded = false;
+          state.sourceLabel = 'No Data';
+          state.sourceMeta = 'Upload a CSV or load sample data to begin.';
+          document.getElementById('confirmClearModal').classList.add('hidden');
+          renderAll();
+          showToast('Cleared active campaign data.', 'info');
+        });
+
+        // Period controls
+        document.getElementById('monthSelect').addEventListener('change', (e) => {
+          state.selectedMonth = e.target.value;
+          syncMonthAndDateDefaults(false);
+          renderAll();
+        });
+        document.getElementById('asOfDayInput').addEventListener('input', (e) => {
+          const totalDays = getDaysInMonth(state.selectedMonth);
+          const v = Math.min(totalDays, Math.max(1, parseInt(e.target.value, 10) || 1));
+          state.asOfDay = v;
+          renderAll();
+        });
+
+        // Chart scope filter
+        document.getElementById('chartFilterSelect').addEventListener('change', (e) => {
+          state.chartFilter = e.target.value;
+          if (state.lastComputed) {
+            renderCharts(state.lastComputed.monthRows, state.lastComputed.pacing, state.lastComputed.ctx);
+          }
+        });
+
+        // Budget table search, filter, sort & delegated inline edits
+        document.getElementById('budgetSearchInput').addEventListener('input', (e) => {
+          state.budgetSearch = e.target.value || '';
+          if (state.lastComputed) renderBudgetTable(state.lastComputed.pacing);
+        });
+        document.getElementById('budgetStatusFilter').addEventListener('change', (e) => {
+          state.budgetStatusFilter = e.target.value;
+          if (state.lastComputed) renderBudgetTable(state.lastComputed.pacing);
+        });
+
+        document.querySelectorAll('#sectionBudgets th[data-sort]').forEach((th) => {
+          th.addEventListener('click', () => {
+            const key = th.getAttribute('data-sort');
+            if (state.sortKey === key) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            else {
+              state.sortKey = key;
+              state.sortDir = key === 'campaign' ? 'asc' : 'desc';
+            }
+            if (state.lastComputed) renderBudgetTable(state.lastComputed.pacing);
+          });
+        });
+
+        const tbody = document.getElementById('budgetTableBody');
+        tbody.addEventListener('input', (e) => {
+          const inp = e.target.closest('input[data-budget-input]');
+          if (!inp) return;
+          handleInlineBudgetInput(inp.getAttribute('data-budget-input'), inp.value, inp.closest('tr'));
+        });
+        tbody.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && e.target.matches('input[data-budget-input]')) e.target.blur();
+        });
+
+        // Delegated "Inspect Chart" button handler across table and alert cards
+        document.body.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-inspect-camp]');
+          if (!btn) return;
+          const campKey = btn.getAttribute('data-inspect-camp');
+          state.chartFilter = `CAMP:${campKey}`;
+          setActiveTab('charts');
+          if (state.lastComputed) {
+            renderChartFilterDropdown(state.lastComputed.pacing.items);
+            renderCharts(state.lastComputed.monthRows, state.lastComputed.pacing, state.lastComputed.ctx);
+          }
+          document.getElementById('sectionCharts').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Auto-fill unset budgets
+        document.getElementById('btnAutoSuggestBudgets').addEventListener('click', () => {
+          if (!state.lastComputed) return;
+          let count = 0;
+          state.lastComputed.pacing.items.forEach((i) => {
+            if (!i.budget || i.budget <= 0) {
+              state.budgets[i.campaign] = Math.max(5000, Math.round(i.projected / 5000) * 5000);
+              count++;
+            }
+          });
+          if (count > 0) {
+            saveBudgetsToStorage();
+            renderAll();
+            showToast(`Auto-filled ${count} unset budget${count === 1 ? '' : 's'} from projected EOM.`, 'success');
+          } else {
+            showToast('All campaigns already have a monthly budget set.', 'info');
+          }
+        });
+
+        // Anomaly sliders & filters
+        const onThresholdChange = () => {
+          state.thresholds.spendSpikePct = parseInt(document.getElementById('sliderSpendSpikeDash').value, 10) || 30;
+          state.thresholds.ctrDropPct = parseInt(document.getElementById('sliderCtrDropDash').value, 10) || 25;
+          document.getElementById('valSpendSpikeDash').textContent = `> ${state.thresholds.spendSpikePct}%`;
+          document.getElementById('valCtrDropDash').textContent = `> ${state.thresholds.ctrDropPct}%`;
+          if (state.lastComputed) {
+            const { alerts, dayMap } = detectAnomalies(state.lastComputed.monthRows, state.thresholds);
+            state.lastComputed.alerts = alerts;
+            state.lastComputed.dayMap = dayMap;
+            renderKPIs(state.lastComputed.pacing.total, alerts);
+            renderCharts(state.lastComputed.monthRows, state.lastComputed.pacing, state.lastComputed.ctx);
+            renderAlerts(alerts);
+            renderDigestPreview();
+          }
+        };
+        document.getElementById('sliderSpendSpikeDash').addEventListener('input', onThresholdChange);
+        document.getElementById('sliderCtrDropDash').addEventListener('input', onThresholdChange);
+
+        document.getElementById('btnResetThresholds').addEventListener('click', () => {
+          document.getElementById('sliderSpendSpikeDash').value = String(DEFAULT_THRESHOLDS.spendSpikePct);
+          document.getElementById('sliderCtrDropDash').value = String(DEFAULT_THRESHOLDS.ctrDropPct);
+          onThresholdChange();
+          showToast('Anomaly sliders reset to defaults (30% / 25%).', 'info');
+        });
+
+        document.getElementById('alertPlatformFilter').addEventListener('change', (e) => {
+          state.alertPlatformFilter = e.target.value;
+          if (state.lastComputed) renderAlerts(state.lastComputed.alerts);
+        });
+        document.getElementById('alertTypeFilter').addEventListener('change', (e) => {
+          state.alertTypeFilter = e.target.value;
+          if (state.lastComputed) renderAlerts(state.lastComputed.alerts);
+        });
+
+        // Digest summary copy & format toggle
+        document.getElementById('btnCopySummary').addEventListener('click', openDigestModalAndCopy);
+        document.getElementById('btnCloseDigest').addEventListener('click', closeDigestModal);
+        document.getElementById('btnCancelDigest').addEventListener('click', closeDigestModal);
+        document.getElementById('btnCopyDigestModal').addEventListener('click', () => {
+          if (copyTextToClipboard(document.getElementById('digestModalTextarea').value)) {
+            showToast('Summary copied to clipboard!', 'success');
+          }
+        });
+        document.getElementById('btnCopyDigestInline').addEventListener('click', () => {
+          if (copyTextToClipboard(buildStakeholderDigest(state.digestMode))) {
+            showToast('Summary copied to clipboard!', 'success');
+          }
+        });
+        document.querySelectorAll('.digest-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.digestMode = btn.getAttribute('data-digest-mode');
+            renderDigestPreview();
+          });
+        });
+
+        // Mapping Modal controls
+        document.getElementById('btnCloseMapping').addEventListener('click', closeMappingModal);
+        document.getElementById('btnCancelMapping').addEventListener('click', closeMappingModal);
+        document.getElementById('btnConfirmMapping').addEventListener('click', confirmMappingAndIngest);
+        document.getElementById('fallbackPlatformSelect').addEventListener('change', renderMappingPreview);
+
+        // Bulk Budget Modal controls
+        document.getElementById('btnBulkEditBudgets').addEventListener('click', openBulkBudgetModal);
+        document.getElementById('btnCloseBulkBudget').addEventListener('click', closeBulkBudgetModal);
+        document.getElementById('btnCancelBulkBudget').addEventListener('click', closeBulkBudgetModal);
+        document.getElementById('btnApplyBulkBudget').addEventListener('click', applyBulkBudgets);
+
+        // Close modals & dropdown on Escape
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeProjectsDropdown();
+            closeMappingModal();
+            closeDigestModal();
+            closeBulkBudgetModal();
+            document.getElementById('confirmClearModal').classList.add('hidden');
+          }
+        });
+
+        // Resize charts cleanly on viewport changes
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (state.charts.cumulative) state.charts.cumulative.resize();
+            if (state.charts.daily) state.charts.daily.resize();
+          }, 120);
+        });
+      }
+
+      /* ------------------------------------------------------------------- */
+      /* 12. INITIALIZATION                                                  */
+      /* ------------------------------------------------------------------- */
+      function init() {
+        try {
+          bindEvents();
+          const { rows, defaultBudgets } = generateSampleDataset();
+          const savedBudgets = loadBudgetsFromStorage();
+          state.rows = rows;
+          state.budgets = { ...defaultBudgets, ...(savedBudgets || {}) };
+          state.sourceLabel = 'Sample Dataset (30 Days • Dec 2026)';
+          state.sourceMeta = 'Preloaded Google, Meta, LinkedIn & Microsoft Ads sample with Spend Spike (Dec 22), CTR Drop (Dec 26), and Tracking Break (Dec 29–30).';
+          syncMonthAndDateDefaults(true);
+          renderAll();
+        } catch (err) {
+          showToast('Initialization error: ' + (err && err.message ? err.message : 'Unknown error'), 'error');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
