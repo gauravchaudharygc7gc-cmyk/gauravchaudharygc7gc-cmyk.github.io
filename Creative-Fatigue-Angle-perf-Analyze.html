@@ -1,0 +1,3114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creative Fatigue &amp; Angle Performance Analyzer</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- PapaParse (CDN) for robust client-side CSV parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <!-- Chart.js (CDN) for dual-axis Fatigue Curves and Grouped Bar Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Subtle scrollbar and print styles for clean Stakeholder Digest exports */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @media print {
+      body > *:not(#digest-modal) { display: none !important; }
+      #digest-modal {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      #digest-modal > div {
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #digest-modal-footer, #close-digest-modal { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-700">
+
+  <!-- Portfolio & Paid Media Suite Top Bar (Aligned & Color-Coded) -->
+  <div class="bg-slate-900 text-slate-200 border-b border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="inline-flex items-center gap-2 font-semibold text-white tracking-tight">
+          <span class="w-2 h-2 rounded-full bg-brand-500 ring-4 ring-brand-500/20"></span>
+          Gaurav Chaudhary
+          <span class="text-slate-500 font-normal">|</span>
+          <span class="text-slate-400 font-medium">Paid Media Suite</span>
+        </span>
+      </div>
+      <nav class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-[11px]" aria-label="Portfolio and project links">
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Portfolio.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 font-semibold transition-colors whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0"></span>
+          <span>Portfolio</span>
+        </a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Pacing-Hub.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 font-semibold transition-colors whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span>Project 1: Pacing Hub</span>
+        </a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/SQR-Intent-Clustering-Bulk-Upload-Generator.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 font-semibold transition-colors whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span>Project 3: SQR Clustering</span>
+        </a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Cv.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-100 border border-sky-400/40 font-semibold transition-colors whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0"></span>
+          <span>CV ↗</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Global Drag-and-Drop Overlay -->
+  <div id="drag-overlay" class="fixed inset-0 z-40 hidden bg-brand-600/10 backdrop-blur-sm border-4 border-dashed border-brand-500 flex items-center justify-center p-6 pointer-events-none">
+    <div class="bg-white rounded-2xl shadow-xl px-8 py-6 text-center border border-brand-100">
+      <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+      </div>
+      <p class="text-base font-semibold text-slate-900">Drop your Ad Platform CSV file here</p>
+      <p class="text-xs text-slate-500 mt-1">Supports Google, Meta, LinkedIn &amp; Bing exports &bull; 100% local</p>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <!-- Brand Identity -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-500 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+              Creative Fatigue &amp; Angle Performance Analyzer
+            </h1>
+            <p class="text-xs text-slate-500 hidden sm:block">
+              Google &bull; Meta &bull; LinkedIn &bull; Bing Ads diagnostics &bull; Strict paid-media math &bull; Zero data leaves your browser
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Currency Selector -->
+          <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200" title="Display Currency Symbol">
+            <button id="curr-inr-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 shadow-sm">₹ INR</button>
+            <button id="curr-usd-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900">$ USD</button>
+          </div>
+
+          <!-- Shareable Stakeholder Digest Button -->
+          <button id="open-digest-modal-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span>Stakeholder Digest</span>
+          </button>
+
+          <!-- Toggle Column Mapping & Naming Rules -->
+          <button id="toggle-rules-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            <span>Mapping &amp; Naming Rules</span>
+          </button>
+
+          <!-- Upload CSV Trigger -->
+          <button id="header-upload-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Upload CSV</span>
+          </button>
+
+          <!-- Load Sample Data Button -->
+          <button id="header-sample-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Load Sample Data</span>
+          </button>
+
+          <!-- Hidden File Input -->
+          <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Collapsible Column Mapping & Naming Rules Panel -->
+    <section id="rules-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Column Mapping &amp; Naming Convention Rules</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Adjust CSV column aliases (Google, Meta, LinkedIn, Bing) or customize how <code class="bg-slate-200/70 px-1 rounded text-slate-700">Ad name</code> tokens are parsed.</p>
+        </div>
+        <button id="close-rules-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-200/60 transition-colors">
+          Collapse ✕
+        </button>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Naming Convention Parser Settings -->
+        <div class="lg:col-span-5 space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Ad Naming Convention Parser</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="col-span-2 sm:col-span-1">
+              <label for="rule-delimiter" class="block text-[11px] font-semibold text-slate-600 mb-1">Delimiter</label>
+              <input id="rule-delimiter" type="text" value="_" maxlength="3" class="w-full px-2.5 py-2 text-xs font-mono font-bold text-center bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            </div>
+            <div>
+              <label for="rule-pos-format" class="block text-[11px] font-semibold text-slate-600 mb-1">Format Pos</label>
+              <input id="rule-pos-format" type="number" min="1" max="10" value="1" class="w-full px-2.5 py-2 text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            </div>
+            <div>
+              <label for="rule-pos-angle" class="block text-[11px] font-semibold text-slate-600 mb-1">Angle Pos</label>
+              <input id="rule-pos-angle" type="number" min="1" max="10" value="2" class="w-full px-2.5 py-2 text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            </div>
+            <div>
+              <label for="rule-pos-cta" class="block text-[11px] font-semibold text-slate-600 mb-1">CTA Pos</label>
+              <input id="rule-pos-cta" type="number" min="1" max="10" value="3" class="w-full px-2.5 py-2 text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            </div>
+            <div>
+              <label for="rule-pos-variant" class="block text-[11px] font-semibold text-slate-600 mb-1">Variant Pos</label>
+              <input id="rule-pos-variant" type="number" min="1" max="10" value="4" class="w-full px-2.5 py-2 text-xs font-semibold tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            </div>
+          </div>
+
+          <div>
+            <label for="rule-rtg-keywords" class="block text-[11px] font-semibold text-slate-600 mb-1">Retargeting Detection Keywords (comma-separated)</label>
+            <input id="rule-rtg-keywords" type="text" value="retarget, rtg, bof, remarket, dpa, warm, cart, rlsa" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+            <p class="text-[11px] text-slate-400 mt-1">Matches against Campaign or Ad Set/Group names to apply Retargeting vs. Prospecting frequency thresholds.</p>
+          </div>
+
+          <!-- Live Token Preview -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Sample Tagging Preview</div>
+            <div id="naming-preview-text" class="text-xs text-slate-700 font-mono break-all">UGC_PainPoint_ShopNow_V1 → Format: UGC | Angle: PainPoint | CTA: ShopNow | Variant: V1</div>
+          </div>
+
+          <button id="apply-rules-btn" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm transition-colors">
+            Apply Rules &amp; Re-Analyze
+          </button>
+        </div>
+
+        <!-- CSV Column Mapping Grid -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">2. CSV Column Mapping</h3>
+            <span class="text-[11px] text-slate-400">Auto-matched on upload; override anytime</span>
+          </div>
+          <div id="column-mapping-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+            <p class="col-span-full text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">Upload a CSV file or load Sample Data to inspect and override column mappings.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onboarding / Empty State Hero Section -->
+    <section id="onboarding-section" class="max-w-3xl mx-auto">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 sm:p-10 text-center">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold mb-4 border border-brand-100">
+            <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+            100% Client-Side Cross-Channel Creative Analytics
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Detect Creative Fatigue Across Google, Meta, LinkedIn &amp; Bing
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-3 max-w-xl mx-auto">
+            Upload a daily ad-level CSV export from Google Ads, Meta Ads Manager, LinkedIn Campaign Manager, or Microsoft Advertising (Bing) to score creative fatigue (0–100), pinpoint exactly why creatives fail, and share an executive Stakeholder Digest.
+          </p>
+
+          <!-- Supported Platforms Badges -->
+          <div class="grid grid-cols-2 sm:inline-grid sm:grid-cols-4 gap-2 mt-5 max-w-xl mx-auto">
+            <span class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>Meta Ads
+            </span>
+            <span class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>Google Ads
+            </span>
+            <span class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>LinkedIn Ads
+            </span>
+            <span class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-teal-600 shrink-0"></span>Bing Ads
+            </span>
+          </div>
+
+          <!-- Interactive Drag & Drop Box -->
+          <div id="dropzone" class="mt-6 border-2 border-dashed border-slate-300 hover:border-brand-500 hover:bg-brand-50/30 rounded-2xl p-8 transition-all cursor-pointer group">
+            <div class="w-12 h-12 rounded-xl bg-slate-100 group-hover:bg-brand-100 text-slate-500 group-hover:text-brand-600 flex items-center justify-center mx-auto mb-3 transition-colors">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">
+              Drag &amp; drop your Google, Meta, LinkedIn, or Bing CSV here, or <span class="text-brand-600 underline">browse files</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-1.5">
+              Auto-maps multi-platform aliases (Day/Date, Platform/Channel, Ad/Creative Name, Spend/Cost, Impr., Reach, Frequency, Clicks, Results/Conversions, Revenue/Conv. Value)
+            </p>
+          </div>
+
+          <!-- Divider -->
+          <div class="relative my-6">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+            <div class="relative flex justify-center"><span class="bg-white px-3 text-xs font-medium text-slate-400 uppercase tracking-wider">or test immediately</span></div>
+          </div>
+
+          <!-- Prominent Load Sample Data CTA -->
+          <button id="hero-sample-btn" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm hover:shadow transition-all w-full sm:w-auto">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Load Multi-Platform Sample Data (10 Ads &bull; 4 Channels &bull; 30 Days)</span>
+          </button>
+        </div>
+
+        <!-- Built-in Guarantees Footer -->
+        <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+          <div class="flex items-start gap-2.5">
+            <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</div>
+            <div>
+              <p class="text-xs font-semibold text-slate-800">Cross-Platform Safe Math</p>
+              <p class="text-[11px] text-slate-500">CTR, CPA, CPC, CPM &amp; ROAS strictly recalculated from totals across Google, Meta, LinkedIn &amp; Bing.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <div class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</div>
+            <div>
+              <p class="text-xs font-semibold text-slate-800">Root-Cause Creative Autopsy</p>
+              <p class="text-[11px] text-slate-500">Diagnoses exact failure reasons: saturation, hook decay, CPA inflation, or below-median CTR—even on Search without frequency.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <div class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">✓</div>
+            <div>
+              <p class="text-xs font-semibold text-slate-800">Stakeholder Digest &amp; Brief</p>
+              <p class="text-[11px] text-slate-500">Share a formatted HTML/Slack Stakeholder Digest with leadership and copy a 1-click Designer Brief.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Analytics Dashboard Workspace (Hidden until data loads) -->
+    <div id="dashboard-workspace" class="hidden space-y-6">
+
+      <!-- Dataset Metadata Strip -->
+      <section class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="text-slate-500">Source:</span>
+            <span id="meta-source-label" class="font-semibold text-slate-800">—</span>
+          </div>
+          <span class="text-slate-300 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-500">Window:</span>
+            <span id="meta-date-range" class="font-semibold text-slate-800">—</span>
+          </div>
+          <span class="text-slate-300 hidden sm:inline">|</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-500">Parsed:</span>
+            <span id="meta-row-summary" class="font-semibold text-slate-800">—</span>
+          </div>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-semibold">
+          <span>Account Median CTR:</span>
+          <span id="meta-median-ctr" class="tabular-nums font-bold">—</span>
+        </div>
+      </section>
+
+      <!-- Top KPI Summary Cards (Color-Coded Accent Borders & Equal Alignment) -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Active Ads -->
+        <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Active Ads</span>
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-active-ads" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums mt-2">0</div>
+          <p id="kpi-active-sub" class="text-xs text-slate-500 mt-1">Blended Spend: —</p>
+        </div>
+
+        <!-- KPI 2: Ads Flagged Fatigued -->
+        <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-rose-500 p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-rose-700 uppercase tracking-wider">Ads Flagged Fatigued</span>
+            <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-fatigued-count" class="text-2xl sm:text-3xl font-bold text-rose-600 tabular-nums mt-2">0</div>
+          <p id="kpi-fatigued-sub" class="text-xs text-slate-500 mt-1">0 on Watchlist</p>
+        </div>
+
+        <!-- KPI 3: Best Format by ROAS -->
+        <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Best Format by ROAS</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-best-format" class="text-2xl sm:text-3xl font-bold text-emerald-700 truncate mt-2">—</div>
+          <p id="kpi-best-format-sub" class="text-xs text-slate-500 mt-1">ROAS: —</p>
+        </div>
+
+        <!-- KPI 4: Spend on Fatigued Ads -->
+        <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-amber-700 uppercase tracking-wider">Spend on Fatigued Ads</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div id="kpi-fatigued-spend" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums mt-2">—</div>
+          <p id="kpi-fatigued-spend-sub" class="text-xs text-slate-500 mt-1">0% of total spend</p>
+        </div>
+      </section>
+
+      <!-- Filters & Fatigue Thresholds Bar (2 Clean Aligned Rows with Color-Coded Sections) -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3.5">
+        <!-- Row 1: Primary Data Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <!-- Platform Filter -->
+          <div>
+            <label for="filter-platform" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span>Platform
+            </label>
+            <select id="filter-platform" class="w-full h-9 px-3 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+              <option value="ALL">All Platforms</option>
+            </select>
+          </div>
+
+          <!-- Campaign Filter -->
+          <div>
+            <label for="filter-campaign" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>Campaign
+            </label>
+            <select id="filter-campaign" class="w-full h-9 px-3 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+              <option value="ALL">All Campaigns</option>
+            </select>
+          </div>
+
+          <!-- Format Filter -->
+          <div>
+            <label for="filter-format" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>Format
+            </label>
+            <select id="filter-format" class="w-full h-9 px-3 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+              <option value="ALL">All Formats</option>
+            </select>
+          </div>
+
+          <!-- Status Filter -->
+          <div>
+            <label for="filter-status" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>Fatigue Status
+            </label>
+            <select id="filter-status" class="w-full h-9 px-3 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+              <option value="ALL">All Statuses</option>
+              <option value="FATIGUED">Fatigued / Refresh Now</option>
+              <option value="WATCHLIST">Watchlist</option>
+              <option value="HEALTHY">Healthy / Scaling</option>
+              <option value="INSUFFICIENT">Insufficient Data</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: Scoring Thresholds & Reset -->
+        <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label for="setting-min-spend" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>Min Spend Filter (<span class="curr-sym">₹</span>)
+            </label>
+            <input id="setting-min-spend" type="number" min="0" step="500" value="5000" class="w-full h-9 px-3 text-xs font-semibold tabular-nums bg-amber-50/40 border border-amber-200/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+
+          <div>
+            <label for="setting-pros-freq" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5" title="Max Frequency Threshold for Prospecting Ads">
+              <span class="w-2 h-2 rounded-full bg-sky-500"></span>Prospecting Max Freq
+            </label>
+            <input id="setting-pros-freq" type="number" min="1.5" max="30" step="0.5" value="5.0" class="w-full h-9 px-3 text-xs font-semibold tabular-nums bg-sky-50/40 border border-sky-200/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white" />
+          </div>
+
+          <div>
+            <label for="setting-rtg-freq" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5" title="Max Frequency Threshold for Retargeting Ads">
+              <span class="w-2 h-2 rounded-full bg-purple-500"></span>Retargeting Max Freq
+            </label>
+            <input id="setting-rtg-freq" type="number" min="2" max="50" step="0.5" value="10.0" class="w-full h-9 px-3 text-xs font-semibold tabular-nums bg-purple-50/40 border border-purple-200/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-white" />
+          </div>
+
+          <div>
+            <button id="reset-filters-btn" type="button" class="w-full h-9 px-3 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors">
+              Reset Filters &amp; Thresholds
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Navigation Bar -->
+      <div class="border-b border-slate-200 flex items-center gap-1 overflow-x-auto">
+        <button type="button" data-tab="overview" class="tab-nav-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700 whitespace-nowrap transition-colors">
+          1. Overview &amp; Fatigue Curves
+        </button>
+        <button type="button" data-tab="breakdown" class="tab-nav-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+          2. Angle &amp; Format Breakdown
+        </button>
+        <button type="button" data-tab="queue" class="tab-nav-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors inline-flex items-center gap-2">
+          <span>3. Refresh Queue</span>
+          <span id="queue-badge-count" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-700">0</span>
+        </button>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- TAB 1: OVERVIEW & FATIGUE CURVES                                   -->
+      <!-- ================================================================== -->
+      <section id="tab-overview" class="space-y-6">
+        <!-- Fatigue Curve Chart + Selected Ad Diagnostics -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Dual Y-Axis Fatigue Curve Chart -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="min-w-0">
+                <h2 class="text-sm font-bold text-slate-900">Creative Fatigue Curve (Daily Trend)</h2>
+                <p class="text-xs text-slate-500">Compare daily exposure frequency against click-through rate or cost per acquisition.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="curve-ad-select" class="max-w-xs px-3 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+                  <!-- Populated dynamically -->
+                </select>
+                <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                  <button id="metric-ctr-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm">CTR %</button>
+                  <button id="metric-cpa-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">CPA</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative flex-1 min-h-[290px] w-full">
+              <canvas id="fatigue-curve-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Right: Selected Ad Diagnostics & Root-Cause Autopsy -->
+          <div class="lg:col-span-4 bg-slate-50 rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between space-y-3" id="selected-ad-diagnostics">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Ad-Level Scoreboard Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">All Analyzed Creatives</h3>
+              <p class="text-xs text-slate-500">Click any row to inspect its daily fatigue curve and root-cause autopsy above.</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <input id="ad-search-input" type="text" placeholder="Search ad, platform, angle, reason..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                <tr>
+                  <th class="px-4 py-3 text-left">Ad Name, Platform &amp; Tags</th>
+                  <th class="px-3 py-3 text-left">Status &amp; Root Cause</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="fatigueScore">Score ↕</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="spend">Spend ↕</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="recentFreq" title="Impressions-weighted 2nd-half frequency">Recent Freq ↕</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="ctr">CTR % ↕</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="ctrDeclinePct" title="CTR change from 1st half to 2nd half">CTR Delta ↕</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="cpa">CPA ↕</th>
+                  <th class="px-3 py-3 text-right cursor-pointer hover:text-slate-900 select-none" data-sort="roas">ROAS ↕</th>
+                </tr>
+              </thead>
+              <tbody id="ads-table-body" class="divide-y divide-slate-100 bg-white">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 2: ANGLE & FORMAT BREAKDOWN                                    -->
+      <!-- ================================================================== -->
+      <section id="tab-breakdown" class="hidden space-y-6">
+        <!-- Grouped Bar Charts: By Format & By Angle -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="mb-4">
+              <h2 class="text-sm font-bold text-slate-900">Performance by Creative Format</h2>
+              <p class="text-xs text-slate-500">Aggregated Spend &amp; CPA (left axis) vs. Recalculated ROAS (right axis).</p>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="format-bar-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="mb-4">
+              <h2 class="text-sm font-bold text-slate-900">Performance by Message Angle</h2>
+              <p class="text-xs text-slate-500">Aggregated Spend &amp; CPA (left axis) vs. Recalculated ROAS (right axis).</p>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="angle-bar-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rollup Comparison Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Attribute Performance Rollup (Strict Weighted Math)</h3>
+              <p class="text-xs text-slate-500">Every ratio (CTR, CPC, CPM, CPA, ROAS) is recalculated from summed totals.</p>
+            </div>
+            <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+              <button type="button" data-rollup="platform" class="rollup-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">By Platform</button>
+              <button type="button" data-rollup="format" class="rollup-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm">By Format</button>
+              <button type="button" data-rollup="angle" class="rollup-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">By Angle</button>
+              <button type="button" data-rollup="cta" class="rollup-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900">By CTA</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider text-[11px] font-semibold">
+                <tr>
+                  <th id="rollup-dim-header" class="px-4 py-3 text-left">Format</th>
+                  <th class="px-3 py-3 text-right">Ads</th>
+                  <th class="px-3 py-3 text-right">Fatigued</th>
+                  <th class="px-3 py-3 text-right">Spend</th>
+                  <th class="px-3 py-3 text-right">Share</th>
+                  <th class="px-3 py-3 text-right">CTR %</th>
+                  <th class="px-3 py-3 text-right">CPC</th>
+                  <th class="px-3 py-3 text-right">CPM</th>
+                  <th class="px-3 py-3 text-right">Results</th>
+                  <th class="px-3 py-3 text-right">CPA</th>
+                  <th class="px-3 py-3 text-right">ROAS</th>
+                </tr>
+              </thead>
+              <tbody id="rollup-table-body" class="divide-y divide-slate-100 bg-white">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 3: REFRESH QUEUE, DESIGNER BRIEF & STAKEHOLDER DIGEST          -->
+      <!-- ================================================================== -->
+      <section id="tab-queue" class="hidden space-y-6">
+        <!-- Dark Action Banner -->
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+          <div class="space-y-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-200 text-[11px] font-semibold border border-rose-400/30">
+              Actionable Creative Queue
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight">Prioritized Creative Refresh Queue</h2>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-2xl">
+              Ranked by at-risk spend and fatigue severity. Inspect exact root-cause failure reasons, copy a ready-to-send Designer Brief, or share the executive Stakeholder Digest.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button id="queue-digest-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-sm transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>Share Stakeholder Digest</span>
+            </button>
+            <button id="copy-brief-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 bg-white hover:bg-indigo-50 rounded-xl shadow-sm transition-colors">
+              <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>Copy Designer Brief</span>
+            </button>
+            <button id="export-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export Audit CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Queue Cards List -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Flagged Creatives (Fatigued &amp; Watchlist)</h3>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-500">Sort by:</span>
+              <select id="queue-sort-select" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="wastedSpend">Highest At-Risk Spend</option>
+                <option value="fatigueScore">Highest Fatigue Score</option>
+              </select>
+            </div>
+          </div>
+          <div id="refresh-queue-list" class="divide-y divide-slate-200">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Live Designer Brief & Stakeholder Digest Preview Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+            <div class="flex items-center gap-3">
+              <div class="inline-flex items-center bg-slate-200/70 rounded-lg p-0.5">
+                <button id="preview-mode-brief" type="button" class="px-3 py-1 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm transition-colors">Designer Brief</button>
+                <button id="preview-mode-digest" type="button" class="px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-colors">Stakeholder Digest</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="download-digest-inline-btn" type="button" class="hidden text-xs font-semibold text-emerald-700 hover:text-emerald-800 px-2.5 py-1 rounded-md hover:bg-emerald-50 transition-colors">
+                Download HTML Report
+              </button>
+              <button id="copy-brief-btn-secondary" type="button" class="text-xs font-semibold text-brand-600 hover:text-brand-700 px-2.5 py-1 rounded-md hover:bg-brand-50 transition-colors">
+                Copy to Clipboard
+              </button>
+            </div>
+          </div>
+          <div class="p-5">
+            <pre id="designer-brief-preview" class="text-xs font-mono text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Shareable Stakeholder Digest Modal -->
+  <div id="digest-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">Executive Summary</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1">Shareable Stakeholder Digest</h2>
+        </div>
+        <button id="close-digest-modal" type="button" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-xl transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Executive Digest Body -->
+      <div id="digest-modal-body" class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Modal Sharing Footer -->
+      <div id="digest-modal-footer" class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-slate-500">Share via Slack/Email or export a standalone HTML report stakeholders can open anywhere.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="copy-digest-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span>Copy Digest (Slack / Email)</span>
+          </button>
+          <button id="download-digest-html-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 rounded-xl transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download HTML Report</span>
+          </button>
+          <button id="print-digest-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Print / Save PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Footer with Aligned & Color-Coded Portfolio & Suite Links -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="text-center lg:text-left">
+        <p class="font-semibold text-slate-800">Creative Fatigue &amp; Angle Performance Analyzer</p>
+        <p class="mt-0.5 text-slate-500">Google, Meta, LinkedIn &amp; Bing Ads &bull; Runs 100% locally in your browser.</p>
+      </div>
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 text-[11px]">
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Portfolio.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>Portfolio
+        </a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Pacing-Hub.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Project 1: Pacing Hub
+        </a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/SQR-Intent-Clustering-Bulk-Upload-Generator.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Project 3: SQR Clustering
+        </a>
+        <a href="https://gauravchaudharygc7gc-cmyk.github.io/Gaurav's-Cv.html" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold transition-colors">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>View CV ↗
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ====================================================================== -->
+  <!-- APPLICATION LOGIC (100% Client-Side JavaScript)                        -->
+  <!-- ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* --------------------------------------------------------------------
+       * 1. APPLICATION STATE & CONFIGURATION
+       * ------------------------------------------------------------------ */
+      const COLUMN_DEFINITIONS = [
+        { key: 'day', label: 'Day / Date', required: true, aliases: ['day', 'date', 'reporting starts', 'reporting_starts', 'report date', 'time', 'gregorian date', 'start date (in utc)', 'start date'] },
+        { key: 'platform', label: 'Platform / Channel', required: false, aliases: ['platform', 'channel', 'network', 'ad platform', 'source', 'publisher platform', 'advertising channel'] },
+        { key: 'campaign', label: 'Campaign Name', required: false, aliases: ['campaign name', 'campaign', 'campaign_name', 'campaign group name'] },
+        { key: 'adset', label: 'Ad Set / Ad Group', required: false, aliases: ['ad set name', 'adset name', 'ad set', 'adset', 'ad_set_name', 'ad group', 'ad group name', 'campaign name (linkedin)'] },
+        { key: 'ad', label: 'Ad / Creative Name', required: true, aliases: ['ad name', 'ad', 'ad_name', 'creative name', 'creative', 'ad title', 'headline 1', 'asset group'] },
+        { key: 'spend', label: 'Amount Spent / Cost', required: true, aliases: ['amount spent', 'spend', 'cost', 'total spent', 'amount_spent', 'amount spent (inr)', 'amount spent (usd)', 'total spend', 'ad spend', 'cost (inr)', 'cost (usd)'] },
+        { key: 'impressions', label: 'Impressions', required: true, aliases: ['impressions', 'impr', 'impr.', 'imps'] },
+        { key: 'reach', label: 'Reach', required: false, aliases: ['reach', 'unique users', 'unique impressions', 'approx. unique impressions'] },
+        { key: 'frequency', label: 'Frequency', required: false, aliases: ['frequency', 'freq', 'avg frequency', 'average frequency', 'avg. impr. freq. per user', 'avg. frequency'] },
+        { key: 'clicks', label: 'Link Clicks / Clicks', required: true, aliases: ['link clicks', 'clicks', 'clicks (all)', 'outbound clicks', 'link_clicks', 'unique link clicks', 'landing page clicks'] },
+        { key: 'results', label: 'Results / Conversions', required: false, aliases: ['results', 'purchases', 'conversions', 'website purchases', 'orders', 'leads', 'result', 'conversion', 'all conv.', 'total conversions'] },
+        { key: 'revenue', label: 'Conv. Value / Revenue', required: false, aliases: ['purchase conversion value', 'purchases conversion value', 'conversion value', 'conv. value', 'total conversion value', 'revenue', 'purchase value', 'website purchases conversion value', 'sales', 'value', 'all conv. value'] }
+      ];
+
+      const AppState = {
+        sourceLabel: '',
+        rawRows: [],
+        csvHeaders: [],
+        columnMap: {},
+        currency: '₹',
+        dateRangeText: '—',
+        validRowCount: 0,
+        skippedRowCount: 0,
+        accountMedianCtr: 0,
+
+        // Naming convention rules
+        naming: {
+          delimiter: '_',
+          formatPos: 1,
+          anglePos: 2,
+          ctaPos: 3,
+          variantPos: 4,
+          rtgKeywords: 'retarget, rtg, bof, remarket, dpa, warm, cart, rlsa'
+        },
+
+        // Fatigue scoring thresholds
+        settings: {
+          minSpend: 5000,
+          prospectingMaxFreq: 5.0,
+          retargetingMaxFreq: 10.0
+        },
+
+        // Filters & UI state
+        filters: {
+          platform: 'ALL',
+          campaign: 'ALL',
+          format: 'ALL',
+          status: 'ALL',
+          search: ''
+        },
+        activeTab: 'overview',
+        selectedAdKey: null,
+        curveMetric: 'ctr',   // 'ctr' or 'cpa'
+        rollupDim: 'format',  // 'platform', 'format', 'angle', or 'cta'
+        previewMode: 'brief', // 'brief' or 'digest'
+        tableSort: { field: 'fatigueScore', dir: 'desc' },
+        queueSort: 'wastedSpend',
+
+        // Computed datasets
+        allAds: [],
+        filteredAds: [],
+
+        // Chart.js instances
+        charts: {
+          fatigueCurve: null,
+          formatBar: null,
+          angleBar: null
+        }
+      };
+
+      /* --------------------------------------------------------------------
+       * 2. FORMATTING, SAFE NUMBER PARSING & UI UTILITIES
+       * ------------------------------------------------------------------ */
+
+      function escapeHtml(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * Strips currency symbols (₹, $, €, £), commas, whitespace, and % signs safely.
+       */
+      function parseCleanNumber(val) {
+        if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+        if (val === null || val === undefined) return 0;
+        const cleaned = String(val).replace(/[₹$€£,\s%]/g, '').trim();
+        if (!cleaned || cleaned === '-' || cleaned === '—' || cleaned.toLowerCase() === 'n/a') return 0;
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? num : 0;
+      }
+
+      function fmtCurrency(val) {
+        if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+        const locale = AppState.currency === '₹' ? 'en-IN' : 'en-US';
+        const decimals = Math.abs(val) >= 100 ? 0 : 2;
+        return `${AppState.currency}${val.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+      }
+
+      function fmtPercent(val) {
+        if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+        return `${val.toFixed(2)}%`;
+      }
+
+      function fmtRoas(val) {
+        if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+        return `${val.toFixed(2)}x`;
+      }
+
+      function fmtFreq(val) {
+        if (val === null || val === undefined || !Number.isFinite(val) || val <= 0) return '—';
+        return val.toFixed(2);
+      }
+
+      function computeMedian(numbers) {
+        const valid = numbers.filter(n => typeof n === 'number' && Number.isFinite(n)).sort((a, b) => a - b);
+        if (valid.length === 0) return 0;
+        const mid = Math.floor(valid.length / 2);
+        return valid.length % 2 === 0 ? (valid[mid - 1] + valid[mid]) / 2 : valid[mid];
+      }
+
+      /**
+       * Non-blocking toast message box (replaces alert/confirm).
+       */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const styles = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+          error: 'bg-rose-900 text-rose-50 border-rose-700',
+          info: 'bg-slate-900 text-slate-50 border-slate-700'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-medium flex items-center justify-between gap-3 transition-all ${styles[type] || styles.info}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-4px)';
+          setTimeout(() => toast.remove(), 250);
+        }, 3500);
+      }
+
+      /**
+       * Copies text reliably inside iframe environments using document.execCommand('copy').
+       */
+      function copyTextToClipboard(text, successMsg = 'Copied to clipboard!') {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-9999px';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, textarea.value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          if (ok) {
+            showToast(successMsg, 'success');
+          } else {
+            showToast('Could not copy automatically. Please copy from the preview box.', 'error');
+          }
+        } catch (err) {
+          showToast('Clipboard copy failed. Please select and copy from the preview box.', 'error');
+        }
+      }
+
+      function setCurrency(symbol, rerender = true) {
+        AppState.currency = symbol === '$' ? '$' : '₹';
+        const inrBtn = document.getElementById('curr-inr-btn');
+        const usdBtn = document.getElementById('curr-usd-btn');
+        if (AppState.currency === '₹') {
+          inrBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 shadow-sm';
+          usdBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+        } else {
+          usdBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-white text-slate-900 shadow-sm';
+          inrBtn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-600 hover:text-slate-900';
+        }
+        document.querySelectorAll('.curr-sym').forEach(el => { el.textContent = AppState.currency; });
+        if (rerender && AppState.rawRows.length > 0) {
+          processDataPipeline();
+        }
+      }
+
+      /* --------------------------------------------------------------------
+       * 3. MULTI-PLATFORM SAMPLE DATA GENERATOR (10 Ads × 4 Platforms × 30 Days)
+       * Covers Meta, Google, LinkedIn, and Bing (Microsoft Advertising)
+       * ------------------------------------------------------------------ */
+      function generateSampleDataset() {
+        let seed = 4219;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        }
+        function jitter(pct = 0.08) {
+          return 1 + (rand() * 2 - 1) * pct;
+        }
+
+        const dates = [];
+        const baseDate = new Date(2026, 11, 3); // Dec 3, 2026 -> Jan 1, 2027 (30 days)
+        for (let i = 0; i < 30; i++) {
+          const d = new Date(baseDate.getTime() + i * 86400000);
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          dates.push(`${yyyy}-${mm}-${dd}`);
+        }
+
+        const adSpecs = [
+          {
+            // 1. META — FATIGUED (Prospecting)
+            platform: 'Meta',
+            campaign: 'META_PROS_TOF_Conversions',
+            adset: 'Broad_22-45_Growth',
+            ad: 'UGC_PainPoint_ShopNow_V1',
+            dailySpend: 1650,
+            cpmBase: 215,
+            startFreq: 1.25,
+            endFreq: 6.8,
+            startCtr: 2.75,
+            endCtr: 0.95,
+            startCvr: 0.055,
+            endCvr: 0.024,
+            aov: 1850,
+            activeDays: 30
+          },
+          {
+            // 2. LINKEDIN — FATIGUED (Retargeting/ABM)
+            platform: 'LinkedIn',
+            campaign: 'LI_RTG_BOF_DecisionMakers',
+            adset: 'Retargeting_VP_Marketing_30D',
+            ad: 'Carousel_CaseStudy_BookDemo_V2',
+            dailySpend: 1450,
+            cpmBase: 520,
+            startFreq: 2.8,
+            endFreq: 11.8,
+            startCtr: 1.65,
+            endCtr: 0.58,
+            startCvr: 0.072,
+            endCvr: 0.030,
+            aov: 4800,
+            activeDays: 30
+          },
+          {
+            // 3. GOOGLE — FATIGUED (Demand Gen / Video)
+            platform: 'Google',
+            campaign: 'GGL_DemandGen_PROS_Scale',
+            adset: 'InMarket_SaaS_Buyers',
+            ad: 'Video_ROIProof_StartTrial_V1',
+            dailySpend: 1320,
+            cpmBase: 240,
+            startFreq: 1.4,
+            endFreq: 6.3,
+            startCtr: 2.10,
+            endCtr: 0.78,
+            startCvr: 0.058,
+            endCvr: 0.026,
+            aov: 2650,
+            activeDays: 30
+          },
+          {
+            // 4. BING — FATIGUED (Search RSA without Frequency)
+            platform: 'Bing',
+            campaign: 'BING_Search_NonBrand_Core',
+            adset: 'Exact_Enterprise_Keywords',
+            ad: 'RSA_DiscountOffer_GetQuote_V2',
+            dailySpend: 860,
+            cpmBase: 310,
+            noFreq: true,
+            startCtr: 4.10,
+            endCtr: 1.75,
+            startCvr: 0.068,
+            endCvr: 0.029,
+            aov: 2400,
+            activeDays: 30
+          },
+          {
+            // 5. META — WINNER #1 (Healthy / Scaling)
+            platform: 'Meta',
+            campaign: 'META_PROS_Broad_Scale',
+            adset: 'Open_Broad_LAL2',
+            ad: 'Reel_SocialProof_ShopNow_V3',
+            dailySpend: 1850,
+            cpmBase: 195,
+            startFreq: 1.15,
+            endFreq: 2.35,
+            startCtr: 3.15,
+            endCtr: 3.05,
+            startCvr: 0.062,
+            endCvr: 0.064,
+            aov: 2150,
+            activeDays: 30
+          },
+          {
+            // 6. GOOGLE — WINNER #2 (Healthy / Scaling)
+            platform: 'Google',
+            campaign: 'GGL_PMax_HighIntent_Core',
+            adset: 'AssetGroup_CoreSolution',
+            ad: 'RSA_ProductBenefits_StartTrial_V3',
+            dailySpend: 1580,
+            cpmBase: 260,
+            noFreq: true,
+            startCtr: 4.65,
+            endCtr: 4.82,
+            startCvr: 0.065,
+            endCvr: 0.068,
+            aov: 2550,
+            activeDays: 30
+          },
+          {
+            // 7. LINKEDIN — WINNER #3 (Healthy / Scaling)
+            platform: 'LinkedIn',
+            campaign: 'LI_PROS_ThoughtLeadership',
+            adset: 'Directors_Tech_India_US',
+            ad: 'ThoughtLeader_FounderStory_LearnMore_V1',
+            dailySpend: 1180,
+            cpmBase: 460,
+            startFreq: 1.18,
+            endFreq: 2.40,
+            startCtr: 2.25,
+            endCtr: 2.32,
+            startCvr: 0.064,
+            endCvr: 0.066,
+            aov: 4950,
+            activeDays: 30
+          },
+          {
+            // 8. BING — WATCHLIST (Audience Native)
+            platform: 'Bing',
+            campaign: 'BING_Audience_PROS_Native',
+            adset: 'LinkedInProfile_Targeting',
+            ad: 'Static_Comparison_LearnMore_V1',
+            dailySpend: 790,
+            cpmBase: 205,
+            startFreq: 1.35,
+            endFreq: 4.45,
+            startCtr: 2.05,
+            endCtr: 1.38,
+            startCvr: 0.048,
+            endCvr: 0.036,
+            aov: 2250,
+            activeDays: 30
+          },
+          {
+            // 9. META — WATCHLIST (Retargeting)
+            platform: 'Meta',
+            campaign: 'META_RTG_BOF_Dynamic',
+            adset: 'Retargeting_14D_ATC',
+            ad: 'Static_DiscountOffer_GetOffer_V1',
+            dailySpend: 760,
+            cpmBase: 250,
+            startFreq: 2.1,
+            endFreq: 8.2,
+            startCtr: 2.15,
+            endCtr: 1.44,
+            startCvr: 0.055,
+            endCvr: 0.042,
+            aov: 1850,
+            activeDays: 30
+          },
+          {
+            // 10. GOOGLE — LOW-SPEND TEST AD (Insufficient Data)
+            platform: 'Google',
+            campaign: 'GGL_DemandGen_Sandbox',
+            adset: 'Creative_Testing_Lab',
+            ad: 'Carousel_BundleDeal_ShopNow_V5',
+            dailySpend: 290,
+            cpmBase: 230,
+            startFreq: 1.05,
+            endFreq: 1.45,
+            startCtr: 2.35,
+            endCtr: 2.20,
+            startCvr: 0.046,
+            endCvr: 0.044,
+            aov: 2200,
+            activeDays: 10
+          }
+        ];
+
+        const rows = [];
+        adSpecs.forEach(spec => {
+          const startIdx = 30 - spec.activeDays;
+          for (let i = startIdx; i < 30; i++) {
+            const progress = spec.activeDays > 1 ? (i - startIdx) / (spec.activeDays - 1) : 0;
+            const curve = Math.pow(progress, 1.15);
+
+            const spend = Math.max(50, +(spec.dailySpend * jitter(0.12)).toFixed(2));
+            const cpm = spec.cpmBase * (1 + progress * 0.12) * jitter(0.06);
+            const impressions = Math.max(100, Math.round((spend / cpm) * 1000));
+
+            let freq = 0;
+            let reach = 0;
+            if (!spec.noFreq) {
+              freq = Math.max(1.0, +(spec.startFreq + (spec.endFreq - spec.startFreq) * curve * jitter(0.05)).toFixed(2));
+              reach = Math.max(1, Math.round(impressions / freq));
+            }
+
+            const ctr = Math.max(0.25, (spec.startCtr + (spec.endCtr - spec.startCtr) * curve) * jitter(0.09));
+            const clicks = Math.max(0, Math.round(impressions * (ctr / 100)));
+
+            const cvr = Math.max(0.005, (spec.startCvr + (spec.endCvr - spec.startCvr) * curve) * jitter(0.15));
+            const results = Math.max(0, Math.round(clicks * cvr));
+            const revenue = results > 0 ? +(results * spec.aov * jitter(0.08)).toFixed(2) : 0;
+
+            rows.push({
+              'Day': dates[i],
+              'Platform': spec.platform,
+              'Campaign name': spec.campaign,
+              'Ad set name': spec.adset,
+              'Ad name': spec.ad,
+              'Amount spent': `₹${spend.toFixed(2)}`,
+              'Impressions': String(impressions),
+              'Reach': spec.noFreq ? '' : String(reach),
+              'Frequency': spec.noFreq ? '' : freq.toFixed(2),
+              'Link clicks': String(clicks),
+              'Results': String(results),
+              'Purchase conversion value': `₹${revenue.toFixed(2)}`
+            });
+          }
+        });
+
+        return rows;
+      }
+
+      /* --------------------------------------------------------------------
+       * 4. CSV COLUMN AUTO-DETECTION, PLATFORM NORMALIZER & NAMING PARSER
+       * ------------------------------------------------------------------ */
+
+      function autoDetectColumns(headers) {
+        const map = {};
+        const normalizedHeaders = headers.map(h => ({
+          raw: h,
+          norm: String(h || '').trim().toLowerCase().replace(/\s+/g, ' ')
+        }));
+
+        COLUMN_DEFINITIONS.forEach(def => {
+          let found = null;
+          // Exact alias match first
+          for (const alias of def.aliases) {
+            const exact = normalizedHeaders.find(h => h.norm === alias);
+            if (exact) { found = exact.raw; break; }
+          }
+          // Partial contains fallback
+          if (!found) {
+            for (const alias of def.aliases) {
+              const partial = normalizedHeaders.find(h => h.norm.includes(alias) && !Object.values(map).includes(h.raw));
+              if (partial) { found = partial.raw; break; }
+            }
+          }
+          map[def.key] = found || '';
+        });
+
+        return map;
+      }
+
+      function normalizePlatformName(rawPlatform, campaign, adset, adName, headers) {
+        const direct = String(rawPlatform || '').trim().toLowerCase();
+        const combined = `${direct} ${campaign || ''} ${adset || ''} ${adName || ''}`.toLowerCase();
+        const headerStr = (headers || []).join(' ').toLowerCase();
+
+        const check = (str) => {
+          if (/\b(google|ggl|youtube|yt|pmax|demand\s?gen|google\s?ads)\b/.test(str)) return 'Google';
+          if (/\b(linkedin|li_|_li|inmail|thought\s?leader)\b/.test(str) || str.startsWith('li ')) return 'LinkedIn';
+          if (/\b(bing|microsoft|msft|msn)\b/.test(str)) return 'Bing';
+          if (/\b(meta|facebook|fb|instagram|ig|reels?)\b/.test(str)) return 'Meta';
+          return null;
+        };
+
+        if (direct) {
+          const hit = check(direct);
+          if (hit) return hit;
+          return String(rawPlatform).trim();
+        }
+
+        const fromNames = check(combined);
+        if (fromNames) return fromNames;
+
+        if (headerStr.includes('gregorian date') || headerStr.includes('ad distribution')) return 'Bing';
+        if (headerStr.includes('start date (in utc)') || headerStr.includes('total spent')) return 'LinkedIn';
+        if (headerStr.includes('conv. value') || headerStr.includes('impr.') || headerStr.includes('ad group')) return 'Google';
+        return 'Meta';
+      }
+
+      function getPlatformBadgeHtml(platform) {
+        const styles = {
+          Meta:     { pill: 'bg-blue-50 text-blue-700 border-blue-200', dot: 'bg-blue-600' },
+          Google:   { pill: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
+          LinkedIn: { pill: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-600' },
+          Bing:     { pill: 'bg-teal-50 text-teal-700 border-teal-200', dot: 'bg-teal-600' }
+        };
+        const cfg = styles[platform] || { pill: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-500' };
+        return `<span class="inline-flex items-center justify-center gap-1.5 min-w-[74px] px-2 py-0.5 text-[10px] font-bold rounded-md border shrink-0 ${cfg.pill}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dot}"></span>${escapeHtml(platform)}</span>`;
+      }
+
+      function getStatusBadgeHtml(ad) {
+        const map = {
+          FATIGUED:     { pill: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
+          WATCHLIST:    { pill: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
+          HEALTHY:      { pill: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
+          INSUFFICIENT: { pill: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' }
+        };
+        const cfg = map[ad.statusKey] || map.INSUFFICIENT;
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-bold rounded-full border whitespace-nowrap ${cfg.pill}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dot}"></span>${escapeHtml(ad.statusLabel)}</span>`;
+      }
+
+      function getFormatTagHtml(format) {
+        const key = String(format || '').toLowerCase();
+        let cls = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        if (key.includes('reel') || key.includes('video')) cls = 'bg-purple-50 text-purple-700 border-purple-200';
+        else if (key.includes('ugc') || key.includes('thought')) cls = 'bg-pink-50 text-pink-700 border-pink-200';
+        else if (key.includes('carousel')) cls = 'bg-cyan-50 text-cyan-700 border-cyan-200';
+        else if (key.includes('rsa') || key.includes('search')) cls = 'bg-amber-50 text-amber-800 border-amber-200';
+        else if (key.includes('static')) cls = 'bg-slate-100 text-slate-700 border-slate-200';
+        return `<span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border ${cls}">${escapeHtml(format)}</span>`;
+      }
+
+      function parseAdName(adName) {
+        const raw = String(adName || '').trim();
+        const delim = AppState.naming.delimiter || '_';
+        const parts = raw ? raw.split(delim).map(s => s.trim()).filter(Boolean) : [];
+        const pick = (pos, fallback) => {
+          const idx = Math.max(0, (parseInt(pos, 10) || 1) - 1);
+          return parts[idx] || fallback;
+        };
+        return {
+          format: pick(AppState.naming.formatPos, 'Unclassified'),
+          angle: pick(AppState.naming.anglePos, 'General'),
+          cta: pick(AppState.naming.ctaPos, 'Standard'),
+          variant: pick(AppState.naming.variantPos, 'V1')
+        };
+      }
+
+      function detectIsRetargeting(campaign, adset) {
+        const haystack = `${campaign || ''} ${adset || ''}`.toLowerCase();
+        const keywords = String(AppState.naming.rtgKeywords || '')
+          .split(',')
+          .map(k => k.trim().toLowerCase())
+          .filter(Boolean);
+        return keywords.some(kw => haystack.includes(kw));
+      }
+
+      function updateNamingPreview() {
+        const previewEl = document.getElementById('naming-preview-text');
+        if (!previewEl) return;
+        const sampleName = (AppState.allAds.length > 0 && AppState.allAds[0].adName)
+          ? AppState.allAds[0].adName
+          : 'UGC_PainPoint_ShopNow_V1';
+        const parsed = parseAdName(sampleName);
+        previewEl.textContent = `${sampleName} → Format: ${parsed.format} | Angle: ${parsed.angle} | CTA: ${parsed.cta} | Variant: ${parsed.variant}`;
+      }
+
+      function renderColumnMappingControls() {
+        const grid = document.getElementById('column-mapping-grid');
+        if (!grid) return;
+
+        if (!AppState.csvHeaders || AppState.csvHeaders.length === 0) {
+          grid.innerHTML = '<p class="col-span-full text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">Upload a CSV file or load Sample Data to inspect and override column mappings.</p>';
+          return;
+        }
+
+        grid.innerHTML = COLUMN_DEFINITIONS.map(def => {
+          const selected = AppState.columnMap[def.key] || '';
+          const options = ['<option value="">— Not Mapped —</option>']
+            .concat(AppState.csvHeaders.map(h =>
+              `<option value="${escapeHtml(h)}" ${h === selected ? 'selected' : ''}>${escapeHtml(h)}</option>`
+            )).join('');
+          const reqMark = def.required ? '<span class="text-rose-500">*</span>' : '';
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">${escapeHtml(def.label)} ${reqMark}</label>
+              <select data-col-key="${escapeHtml(def.key)}" class="col-map-select w-full px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500">
+                ${options}
+              </select>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.col-map-select').forEach(sel => {
+          sel.addEventListener('change', (e) => {
+            const key = e.target.getAttribute('data-col-key');
+            AppState.columnMap[key] = e.target.value;
+          });
+        });
+      }
+
+      function detectCurrencyFromRows(rows, spendCol, revCol) {
+        const limit = Math.min(rows.length, 40);
+        for (let i = 0; i < limit; i++) {
+          const s = `${rows[i][spendCol] || ''} ${rows[i][revCol] || ''}`;
+          if (s.includes('₹')) return '₹';
+          if (s.includes('$')) return '$';
+        }
+        return null;
+      }
+
+      function normalizeDateKey(raw) {
+        const str = String(raw || '').trim();
+        if (!str) return null;
+        // Skip summary rows like "Total", "All", "Summary"
+        if (/^(total|all|summary|grand total|report total)/i.test(str)) return null;
+        // ISO YYYY-MM-DD
+        const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (isoMatch) {
+          return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+        }
+        const parsed = new Date(str);
+        if (!Number.isNaN(parsed.getTime()) && parsed.getFullYear() > 1990 && parsed.getFullYear() < 2100) {
+          const y = parsed.getFullYear();
+          const m = String(parsed.getMonth() + 1).padStart(2, '0');
+          const d = String(parsed.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+        return null;
+      }
+
+      /* --------------------------------------------------------------------
+       * 5. ROOT-CAUSE AUTOPSY ENGINE ("WHY THIS CREATIVE IS BAD")
+       * ------------------------------------------------------------------ */
+
+      function diagnoseCreativeAutopsy(ad, accountMedianCtr) {
+        const reasons = [];
+        let failureMode = 'Healthy & Scaling';
+        let recommendation = '';
+
+        if (ad.statusKey === 'INSUFFICIENT') {
+          failureMode = 'Insufficient Learning Data';
+          reasons.push(`Spend (${fmtCurrency(ad.spend)}) is below the ${fmtCurrency(AppState.settings.minSpend)} significance threshold or has fewer than 2 active days.`);
+          recommendation = `Allow delivery to reach at least ${fmtCurrency(AppState.settings.minSpend)} across 5–7 days before making a kill/scale decision on ${ad.platform}.`;
+          return { failureMode, reasons, recommendation };
+        }
+
+        const highFreq = ad.hasFrequencyData && ad.recentFreq >= ad.maxFreq * 0.85;
+        const criticalFreq = ad.hasFrequencyData && ad.recentFreq >= ad.maxFreq;
+        const severeCtrDrop = ad.ctrDeclinePct >= 30;
+        const modCtrDrop = ad.ctrDeclinePct >= 15 && ad.ctrDeclinePct < 30;
+        const weakCtr = ad.ctr !== null && accountMedianCtr > 0 && ad.ctr < accountMedianCtr * 0.8;
+        const cpaSpike = ad.cpaIncreasePct !== null && ad.cpaIncreasePct >= 35;
+        const zeroConv = ad.results === 0 && ad.spend >= AppState.settings.minSpend;
+
+        if (criticalFreq) {
+          reasons.push(`Severe audience saturation: 2nd-half frequency hit ${fmtFreq(ad.recentFreq)} vs. ${ad.maxFreq.toFixed(1)} ${ad.funnelType} cap.`);
+        } else if (highFreq) {
+          reasons.push(`Approaching frequency ceiling: recent exposure reached ${fmtFreq(ad.recentFreq)} (cap ${ad.maxFreq.toFixed(1)} for ${ad.funnelType}).`);
+        }
+
+        if (severeCtrDrop) {
+          reasons.push(`Sharp hook/click decay: CTR fell ${ad.ctrDeclinePct.toFixed(0)}% from ${fmtPercent(ad.firstHalfCtr)} (1st half) to ${fmtPercent(ad.secondHalfCtr)} (2nd half).`);
+        } else if (modCtrDrop) {
+          reasons.push(`Gradual engagement softening: CTR slipped ${ad.ctrDeclinePct.toFixed(0)}% (${fmtPercent(ad.firstHalfCtr)} → ${fmtPercent(ad.secondHalfCtr)}).`);
+        }
+
+        if (weakCtr) {
+          reasons.push(`Below-benchmark click appeal: blended CTR (${fmtPercent(ad.ctr)}) trails account median (${fmtPercent(accountMedianCtr)}).`);
+        }
+
+        if (zeroConv) {
+          reasons.push(`Zero-conversion spend drain: spent ${fmtCurrency(ad.spend)} with 0 attributed results.`);
+        } else if (cpaSpike) {
+          reasons.push(`Conversion efficiency erosion: CPA inflated +${ad.cpaIncreasePct.toFixed(0)}% (${fmtCurrency(ad.firstHalfCpa)} → ${fmtCurrency(ad.secondHalfCpa)}).`);
+        }
+
+        // Assign concise failure mode
+        if (ad.statusKey === 'FATIGUED') {
+          if (zeroConv) failureMode = 'Zero-Conversion Spend Drain';
+          else if (criticalFreq && severeCtrDrop) failureMode = 'Audience Saturation + Hook Decay';
+          else if (!ad.hasFrequencyData && severeCtrDrop && cpaSpike) failureMode = 'Search Copy Decay + CPA Inflation';
+          else if (!ad.hasFrequencyData && severeCtrDrop) failureMode = 'Search Ad Copy Fatigue';
+          else if (criticalFreq) failureMode = 'Severe Frequency Burnout';
+          else if (severeCtrDrop) failureMode = 'Rapid Creative Hook Decay';
+          else failureMode = 'Efficiency & Engagement Breakdown';
+        } else if (ad.statusKey === 'WATCHLIST') {
+          if (highFreq) failureMode = 'Early Frequency Creep';
+          else if (modCtrDrop || cpaSpike) failureMode = 'Softening CTR / Rising CPA';
+          else failureMode = 'Below-Median Creative Efficiency';
+        } else {
+          failureMode = ad.roas !== null && ad.roas >= 3 ? 'High-ROAS Scaling Winner' : 'Healthy & Stable Delivery';
+          if (reasons.length === 0) {
+            reasons.push(`Stable CTR (${fmtPercent(ad.ctr)}) with controlled exposure${ad.hasFrequencyData ? ` (${fmtFreq(ad.recentFreq)} freq)` : ''} and ${fmtRoas(ad.roas)} ROAS.`);
+          }
+        }
+
+        // Platform-tailored actionable fix
+        if (ad.statusKey === 'FATIGUED' || ad.statusKey === 'WATCHLIST') {
+          if (ad.platform === 'Meta') {
+            recommendation = `Rotate out "${ad.angle}" (${ad.format}) hook; produce 2–3 fresh first-3-second visual openers or test a new Reel/UGC creator while keeping winning CTA "${ad.cta}".`;
+          } else if (ad.platform === 'Google') {
+            recommendation = ad.hasFrequencyData
+              ? `Refresh YouTube/Demand Gen video opening 5s and thumbnail; introduce a new value angle beyond "${ad.angle}" and enforce frequency capping.`
+              : `Replace low-performing RSA headlines/descriptions in "${ad.adset}"; test fresh proof points and pin-free variants against "${ad.angle}".`;
+          } else if (ad.platform === 'LinkedIn') {
+            recommendation = `Swap fatigued ${ad.format} visual for a Thought Leader Ad or fresh executive stat-card; expand/rotate B2B audience segment to relieve ${fmtFreq(ad.recentFreq)} frequency.`;
+          } else if (ad.platform === 'Bing') {
+            recommendation = ad.hasFrequencyData
+              ? `Refresh Microsoft Audience Network native image + headline copy to break banner blindness on "${ad.angle}".`
+              : `Pause decaying RSA variant and deploy updated ad copy + sitelink extensions tailored to high-intent Bing queries.`;
+          } else {
+            recommendation = `Pause or cap spend on this creative and launch fresh ${ad.format} iterations testing new hooks beyond "${ad.angle}".`;
+          }
+        } else {
+          recommendation = `Maintain or scale budget (+15–20%) on ${ad.platform}; clone the "${ad.angle}" angle into 2 derivative ${ad.format} variants before fatigue sets in.`;
+        }
+
+        return { failureMode, reasons, recommendation };
+      }
+
+      /* --------------------------------------------------------------------
+       * 6. STRICT PAID MEDIA MATH & FATIGUE SCORING PIPELINE
+       * ------------------------------------------------------------------ */
+
+      function processDataPipeline() {
+        const rows = AppState.rawRows || [];
+        const map = AppState.columnMap || {};
+        if (rows.length === 0) return;
+
+        let validRows = 0;
+        let skippedRows = 0;
+        const adMap = new Map();
+        const allDates = new Set();
+
+        for (let i = 0; i < rows.length; i++) {
+          const row = rows[i];
+          if (!row || typeof row !== 'object') { skippedRows++; continue; }
+
+          const dayKey = normalizeDateKey(map.day ? row[map.day] : '');
+          const adName = String(map.ad ? (row[map.ad] || '') : '').trim();
+
+          if (!dayKey || !adName || /^(total|all|summary)/i.test(adName)) {
+            skippedRows++;
+            continue;
+          }
+
+          const campaign = String(map.campaign ? (row[map.campaign] || '') : '').trim() || 'Uncategorized Campaign';
+          const adset = String(map.adset ? (row[map.adset] || '') : '').trim() || 'Default Ad Set';
+          if (/^(total|all|summary)/i.test(campaign)) {
+            skippedRows++;
+            continue;
+          }
+
+          const rawPlatform = map.platform ? row[map.platform] : '';
+          const platform = normalizePlatformName(rawPlatform, campaign, adset, adName, AppState.csvHeaders);
+
+          const spend = parseCleanNumber(map.spend ? row[map.spend] : 0);
+          const impressions = parseCleanNumber(map.impressions ? row[map.impressions] : 0);
+          const reach = parseCleanNumber(map.reach ? row[map.reach] : 0);
+          const freqRaw = parseCleanNumber(map.frequency ? row[map.frequency] : 0);
+          const clicks = parseCleanNumber(map.clicks ? row[map.clicks] : 0);
+          const results = parseCleanNumber(map.results ? row[map.results] : 0);
+          const revenue = parseCleanNumber(map.revenue ? row[map.revenue] : 0);
+
+          if (spend === 0 && impressions === 0 && clicks === 0 && results === 0) {
+            skippedRows++;
+            continue;
+          }
+
+          validRows++;
+          allDates.add(dayKey);
+
+          const adKey = `${platform}||${campaign}||${adset}||${adName}`;
+          if (!adMap.has(adKey)) {
+            adMap.set(adKey, {
+              adKey,
+              platform,
+              campaign,
+              adset,
+              adName,
+              dailyMap: new Map()
+            });
+          }
+
+          const adObj = adMap.get(adKey);
+          if (!adObj.dailyMap.has(dayKey)) {
+            adObj.dailyMap.set(dayKey, {
+              day: dayKey,
+              spend: 0,
+              impressions: 0,
+              clicks: 0,
+              results: 0,
+              revenue: 0,
+              reach: 0,
+              freqWeightedSum: 0,
+              freqWeightImpr: 0
+            });
+          }
+
+          const d = adObj.dailyMap.get(dayKey);
+          d.spend += spend;
+          d.impressions += impressions;
+          d.clicks += clicks;
+          d.results += results;
+          d.revenue += revenue;
+          d.reach += reach;
+
+          // Derive daily frequency safely without summing frequency across rows
+          const derivedFreq = freqRaw > 0 ? freqRaw : (reach > 0 && impressions > 0 ? impressions / reach : 0);
+          if (derivedFreq > 0) {
+            const weight = impressions > 0 ? impressions : 1;
+            d.freqWeightedSum += derivedFreq * weight;
+            d.freqWeightImpr += weight;
+          }
+        }
+
+        // First pass: build aggregated ad totals with strict recalculated ratios
+        const ads = [];
+        adMap.forEach(entry => {
+          const dailySeries = Array.from(entry.dailyMap.values())
+            .sort((a, b) => a.day.localeCompare(b.day))
+            .map(d => {
+              const freq = d.freqWeightImpr > 0 ? d.freqWeightedSum / d.freqWeightImpr : null;
+              const ctr = d.impressions > 0 ? (d.clicks / d.impressions) * 100 : null;
+              const cpa = d.results > 0 ? d.spend / d.results : null;
+              return {
+                day: d.day,
+                spend: d.spend,
+                impressions: d.impressions,
+                clicks: d.clicks,
+                results: d.results,
+                revenue: d.revenue,
+                frequency: freq,
+                ctr,
+                cpa
+              };
+            });
+
+          const totalSpend = dailySeries.reduce((s, d) => s + d.spend, 0);
+          const totalImpr = dailySeries.reduce((s, d) => s + d.impressions, 0);
+          const totalClicks = dailySeries.reduce((s, d) => s + d.clicks, 0);
+          const totalResults = dailySeries.reduce((s, d) => s + d.results, 0);
+          const totalRevenue = dailySeries.reduce((s, d) => s + d.revenue, 0);
+
+          const ctr = totalImpr > 0 ? (totalClicks / totalImpr) * 100 : null;
+          const cpc = totalClicks > 0 ? totalSpend / totalClicks : null;
+          const cpm = totalImpr > 0 ? (totalSpend / totalImpr) * 1000 : null;
+          const cpa = totalResults > 0 ? totalSpend / totalResults : null;
+          const roas = totalSpend > 0 ? totalRevenue / totalSpend : null;
+
+          const tags = parseAdName(entry.adName);
+          const isRetargeting = detectIsRetargeting(entry.campaign, entry.adset);
+          const funnelType = isRetargeting ? 'Retargeting' : 'Prospecting';
+          const maxFreq = isRetargeting ? AppState.settings.retargetingMaxFreq : AppState.settings.prospectingMaxFreq;
+
+          // Split active days into 1st half vs. 2nd half
+          const mid = Math.floor(dailySeries.length / 2);
+          const firstHalf = dailySeries.slice(0, Math.max(1, mid));
+          const secondHalf = dailySeries.slice(Math.max(1, mid));
+
+          const sumSlice = (arr) => arr.reduce((acc, d) => {
+            acc.spend += d.spend;
+            acc.impr += d.impressions;
+            acc.clicks += d.clicks;
+            acc.results += d.results;
+            if (d.frequency !== null && d.frequency > 0) {
+              const w = d.impressions > 0 ? d.impressions : 1;
+              acc.freqW += d.frequency * w;
+              acc.freqImpr += w;
+              if (d.frequency > acc.peakFreq) acc.peakFreq = d.frequency;
+            }
+            return acc;
+          }, { spend: 0, impr: 0, clicks: 0, results: 0, freqW: 0, freqImpr: 0, peakFreq: 0 });
+
+          const h1 = sumSlice(firstHalf);
+          const h2 = sumSlice(secondHalf);
+
+          const firstHalfCtr = h1.impr > 0 ? (h1.clicks / h1.impr) * 100 : null;
+          const secondHalfCtr = h2.impr > 0 ? (h2.clicks / h2.impr) * 100 : null;
+          const ctrDeclinePct = (firstHalfCtr !== null && firstHalfCtr > 0 && secondHalfCtr !== null)
+            ? ((firstHalfCtr - secondHalfCtr) / firstHalfCtr) * 100
+            : 0;
+
+          const firstHalfCpa = h1.results > 0 ? h1.spend / h1.results : null;
+          const secondHalfCpa = h2.results > 0 ? h2.spend / h2.results : null;
+          const cpaIncreasePct = (firstHalfCpa !== null && firstHalfCpa > 0 && secondHalfCpa !== null)
+            ? ((secondHalfCpa - firstHalfCpa) / firstHalfCpa) * 100
+            : null;
+
+          const recentFreq = h2.freqImpr > 0 ? (h2.freqW / h2.freqImpr) : (h1.freqImpr > 0 ? (h1.freqW / h1.freqImpr) : null);
+          const peakFreq = Math.max(h1.peakFreq, h2.peakFreq) || null;
+          const hasFrequencyData = recentFreq !== null && recentFreq > 0;
+
+          ads.push({
+            adKey: entry.adKey,
+            platform: entry.platform,
+            campaign: entry.campaign,
+            adset: entry.adset,
+            adName: entry.adName,
+            format: tags.format,
+            angle: tags.angle,
+            cta: tags.cta,
+            variant: tags.variant,
+            funnelType,
+            isRetargeting,
+            maxFreq,
+            activeDays: dailySeries.length,
+            dailySeries,
+            spend: totalSpend,
+            impressions: totalImpr,
+            clicks: totalClicks,
+            results: totalResults,
+            revenue: totalRevenue,
+            ctr,
+            cpc,
+            cpm,
+            cpa,
+            roas,
+            firstHalfCtr,
+            secondHalfCtr,
+            ctrDeclinePct,
+            firstHalfCpa,
+            secondHalfCpa,
+            cpaIncreasePct,
+            recentFreq,
+            peakFreq,
+            hasFrequencyData,
+            fatigueScore: null,
+            scoreBreakdown: { freqPts: 0, ctrDecayPts: 0, medianGapPts: 0, cpaPts: 0, mode: 'standard' },
+            statusKey: 'INSUFFICIENT',
+            statusLabel: 'Insufficient Data',
+            wastedSpend: 0,
+            autopsy: null
+          });
+        });
+
+        // Compute account median CTR from eligible ads (fallback to all ads with impressions)
+        const eligibleCtrs = ads.filter(a => a.spend >= AppState.settings.minSpend && a.ctr !== null).map(a => a.ctr);
+        const fallbackCtrs = ads.filter(a => a.ctr !== null).map(a => a.ctr);
+        const accountMedianCtr = computeMedian(eligibleCtrs.length > 0 ? eligibleCtrs : fallbackCtrs);
+
+        // Second pass: Fatigue Scoring Engine (0–100) + Root-Cause Autopsy
+        ads.forEach(ad => {
+          if (ad.spend < AppState.settings.minSpend || ad.activeDays < 2) {
+            ad.fatigueScore = null;
+            ad.statusKey = 'INSUFFICIENT';
+            ad.statusLabel = 'Insufficient Data';
+            ad.wastedSpend = 0;
+          } else if (ad.hasFrequencyData) {
+            // Standard Frequency-Enabled Scoring (Meta, LinkedIn, Google Video/Demand Gen, Bing Audience)
+            // 1. Frequency risk: up to 40 pts (scales from 1.0 to maxFreq)
+            const freqRatio = ad.maxFreq > 1 ? Math.max(0, (ad.recentFreq - 1) / (ad.maxFreq - 1)) : 0;
+            const freqPts = Math.min(40, Math.round(freqRatio * 40));
+
+            // 2. CTR decline % (1st half vs 2nd half): up to 40 pts (50% drop => 40 pts)
+            const decayRatio = Math.max(0, ad.ctrDeclinePct) / 50;
+            const ctrDecayPts = Math.min(40, Math.round(decayRatio * 40));
+
+            // 3. Absolute CTR weakness vs account median: up to 20 pts
+            let medianGapPts = 0;
+            if (ad.ctr !== null && accountMedianCtr > 0 && ad.ctr < accountMedianCtr) {
+              const gapRatio = (accountMedianCtr - ad.ctr) / accountMedianCtr;
+              medianGapPts = Math.min(20, Math.round(gapRatio * 35));
+            }
+
+            const totalScore = Math.max(0, Math.min(100, freqPts + ctrDecayPts + medianGapPts));
+            ad.fatigueScore = totalScore;
+            ad.scoreBreakdown = { freqPts, ctrDecayPts, medianGapPts, cpaPts: 0, mode: 'standard' };
+          } else {
+            // Adaptive Search/RSA Scoring (when Frequency is absent on Google/Bing Search)
+            // 1. CTR decline %: up to 50 pts
+            const ctrDecayPts = Math.min(50, Math.round((Math.max(0, ad.ctrDeclinePct) / 50) * 50));
+
+            // 2. CPA inflation or zero conversions: up to 30 pts
+            let cpaPts = 0;
+            if (ad.results === 0) {
+              cpaPts = 30;
+            } else if (ad.cpaIncreasePct !== null && ad.cpaIncreasePct > 0) {
+              cpaPts = Math.min(30, Math.round((ad.cpaIncreasePct / 60) * 30));
+            }
+
+            // 3. Absolute CTR weakness vs account median: up to 20 pts
+            let medianGapPts = 0;
+            if (ad.ctr !== null && accountMedianCtr > 0 && ad.ctr < accountMedianCtr) {
+              medianGapPts = Math.min(20, Math.round(((accountMedianCtr - ad.ctr) / accountMedianCtr) * 35));
+            }
+
+            const totalScore = Math.max(0, Math.min(100, ctrDecayPts + cpaPts + medianGapPts));
+            ad.fatigueScore = totalScore;
+            ad.scoreBreakdown = { freqPts: 0, ctrDecayPts, medianGapPts, cpaPts, mode: 'search' };
+          }
+
+          if (ad.fatigueScore !== null) {
+            if (ad.fatigueScore >= 65) {
+              ad.statusKey = 'FATIGUED';
+              ad.statusLabel = 'Fatigued / Refresh Now';
+              ad.wastedSpend = ad.spend;
+            } else if (ad.fatigueScore >= 40) {
+              ad.statusKey = 'WATCHLIST';
+              ad.statusLabel = 'Watchlist';
+              ad.wastedSpend = ad.spend * 0.5;
+            } else {
+              ad.statusKey = 'HEALTHY';
+              ad.statusLabel = 'Healthy / Scaling';
+              ad.wastedSpend = 0;
+            }
+          }
+
+          ad.autopsy = diagnoseCreativeAutopsy(ad, accountMedianCtr);
+        });
+
+        // Sort default list by fatigue score desc, then spend desc
+        ads.sort((a, b) => ((b.fatigueScore ?? -1) - (a.fatigueScore ?? -1)) || (b.spend - a.spend));
+
+        const sortedDates = Array.from(allDates).sort();
+        AppState.dateRangeText = sortedDates.length > 0
+          ? `${sortedDates[0]} → ${sortedDates[sortedDates.length - 1]} (${sortedDates.length}d)`
+          : '—';
+        AppState.validRowCount = validRows;
+        AppState.skippedRowCount = skippedRows;
+        AppState.accountMedianCtr = accountMedianCtr;
+        AppState.allAds = ads;
+
+        // Reveal workspace and digest button
+        document.getElementById('onboarding-section').classList.add('hidden');
+        document.getElementById('dashboard-workspace').classList.remove('hidden');
+        document.getElementById('open-digest-modal-btn').classList.remove('hidden');
+
+        updateNamingPreview();
+        populateFilterDropdowns();
+        applyFiltersAndRender();
+      }
+
+      /* --------------------------------------------------------------------
+       * 7. FILTERS & KPI CARDS RENDERING
+       * ------------------------------------------------------------------ */
+
+      function populateFilterDropdowns() {
+        const fill = (id, allLabel, values, currentVal) => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const unique = Array.from(new Set(values)).filter(Boolean).sort();
+          sel.innerHTML = `<option value="ALL">${escapeHtml(allLabel)}</option>` +
+            unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+          sel.value = unique.includes(currentVal) ? currentVal : 'ALL';
+        };
+
+        fill('filter-platform', 'All Platforms', AppState.allAds.map(a => a.platform), AppState.filters.platform);
+        fill('filter-campaign', 'All Campaigns', AppState.allAds.map(a => a.campaign), AppState.filters.campaign);
+        fill('filter-format', 'All Formats', AppState.allAds.map(a => a.format), AppState.filters.format);
+      }
+
+      function applyFiltersAndRender() {
+        const f = AppState.filters;
+        const q = (f.search || '').trim().toLowerCase();
+
+        AppState.filteredAds = AppState.allAds.filter(ad => {
+          if (f.platform !== 'ALL' && ad.platform !== f.platform) return false;
+          if (f.campaign !== 'ALL' && ad.campaign !== f.campaign) return false;
+          if (f.format !== 'ALL' && ad.format !== f.format) return false;
+          if (f.status !== 'ALL' && ad.statusKey !== f.status) return false;
+          if (q) {
+            const hay = `${ad.adName} ${ad.platform} ${ad.campaign} ${ad.format} ${ad.angle} ${ad.cta} ${ad.autopsy?.failureMode || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        // Ensure a valid selected ad for the fatigue curve
+        if (!AppState.filteredAds.some(a => a.adKey === AppState.selectedAdKey)) {
+          AppState.selectedAdKey = AppState.filteredAds.length > 0 ? AppState.filteredAds[0].adKey : null;
+        }
+
+        renderMetadataAndKpis();
+        renderOverviewTab();
+        renderBreakdownTab();
+        renderQueueTab();
+      }
+
+      function renderMetadataAndKpis() {
+        const ads = AppState.filteredAds;
+        document.getElementById('meta-source-label').textContent = AppState.sourceLabel || 'Uploaded CSV';
+        document.getElementById('meta-date-range').textContent = AppState.dateRangeText;
+        document.getElementById('meta-row-summary').textContent =
+          `${AppState.validRowCount.toLocaleString()} rows (${AppState.skippedRowCount} skipped) • ${AppState.allAds.length} creatives`;
+        document.getElementById('meta-median-ctr').textContent = fmtPercent(AppState.accountMedianCtr);
+
+        const totalSpend = ads.reduce((s, a) => s + a.spend, 0);
+        const totalRev = ads.reduce((s, a) => s + a.revenue, 0);
+        const blendedRoas = totalSpend > 0 ? totalRev / totalSpend : null;
+
+        const fatiguedAds = ads.filter(a => a.statusKey === 'FATIGUED');
+        const watchlistAds = ads.filter(a => a.statusKey === 'WATCHLIST');
+        const fatiguedSpend = fatiguedAds.reduce((s, a) => s + a.spend, 0);
+        const fatiguedSpendShare = totalSpend > 0 ? (fatiguedSpend / totalSpend) * 100 : 0;
+
+        // Best Format by strict recalculated ROAS
+        const formatRollup = computeRollup(ads, 'format').filter(r => r.roas !== null && r.spend > 0);
+        formatRollup.sort((a, b) => (b.roas || 0) - (a.roas || 0));
+        const bestFmt = formatRollup[0] || null;
+
+        document.getElementById('kpi-active-ads').textContent = ads.length;
+        document.getElementById('kpi-active-sub').textContent =
+          `Blended Spend: ${fmtCurrency(totalSpend)} • ROAS: ${fmtRoas(blendedRoas)}`;
+
+        document.getElementById('kpi-fatigued-count').textContent = fatiguedAds.length;
+        document.getElementById('kpi-fatigued-sub').textContent =
+          `${watchlistAds.length} on Watchlist • ${ads.filter(a => a.statusKey === 'HEALTHY').length} Healthy`;
+
+        document.getElementById('kpi-best-format').textContent = bestFmt ? bestFmt.key : '—';
+        document.getElementById('kpi-best-format-sub').textContent = bestFmt
+          ? `ROAS: ${fmtRoas(bestFmt.roas)} • Spend: ${fmtCurrency(bestFmt.spend)}`
+          : 'No revenue data available';
+
+        document.getElementById('kpi-fatigued-spend').textContent = fmtCurrency(fatiguedSpend);
+        document.getElementById('kpi-fatigued-spend-sub').textContent =
+          `${fatiguedSpendShare.toFixed(1)}% of filtered spend`;
+
+        document.getElementById('queue-badge-count').textContent = fatiguedAds.length + watchlistAds.length;
+      }
+
+      /* --------------------------------------------------------------------
+       * 8. TAB 1: OVERVIEW, FATIGUE CURVE CHART & DIAGNOSTICS CARD
+       * ------------------------------------------------------------------ */
+
+      function renderOverviewTab() {
+        const ads = AppState.filteredAds;
+        const select = document.getElementById('curve-ad-select');
+        if (select) {
+          if (ads.length === 0) {
+            select.innerHTML = '<option value="">No ads match filters</option>';
+          } else {
+            select.innerHTML = ads.map(a => {
+              const scoreTxt = a.fatigueScore !== null ? `[${a.fatigueScore}]` : '[N/A]';
+              return `<option value="${escapeHtml(a.adKey)}" ${a.adKey === AppState.selectedAdKey ? 'selected' : ''}>${escapeHtml(scoreTxt)} ${escapeHtml(a.platform)} • ${escapeHtml(a.adName)}</option>`;
+            }).join('');
+          }
+        }
+
+        const selectedAd = ads.find(a => a.adKey === AppState.selectedAdKey) || null;
+        renderFatigueCurveChart(selectedAd);
+        renderSelectedAdDiagnostics(selectedAd);
+        renderAdsTable();
+      }
+
+      function renderFatigueCurveChart(ad) {
+        const canvas = document.getElementById('fatigue-curve-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        if (AppState.charts.fatigueCurve) {
+          AppState.charts.fatigueCurve.destroy();
+          AppState.charts.fatigueCurve = null;
+        }
+
+        if (!ad || !ad.dailySeries || ad.dailySeries.length === 0) return;
+
+        const labels = ad.dailySeries.map(d => d.day.slice(5)); // MM-DD
+        const freqData = ad.dailySeries.map(d => d.frequency !== null ? +d.frequency.toFixed(2) : null);
+        const isCtr = AppState.curveMetric === 'ctr';
+        const metricData = ad.dailySeries.map(d => {
+          const val = isCtr ? d.ctr : d.cpa;
+          return val !== null && Number.isFinite(val) ? +val.toFixed(2) : null;
+        });
+
+        const datasets = [];
+        if (ad.hasFrequencyData) {
+          datasets.push({
+            type: 'bar',
+            label: 'Daily Frequency',
+            data: freqData,
+            yAxisID: 'yFreq',
+            backgroundColor: 'rgba(99, 102, 241, 0.22)',
+            borderColor: 'rgba(99, 102, 241, 0.65)',
+            borderWidth: 1,
+            borderRadius: 4,
+            order: 2
+          });
+        }
+
+        datasets.push({
+          type: 'line',
+          label: isCtr ? 'Daily CTR (%)' : `Daily CPA (${AppState.currency})`,
+          data: metricData,
+          yAxisID: 'yMetric',
+          borderColor: isCtr ? '#e11d48' : '#d97706',
+          backgroundColor: isCtr ? 'rgba(225, 29, 72, 0.12)' : 'rgba(217, 119, 6, 0.12)',
+          borderWidth: 2.5,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          tension: 0.3,
+          spanGaps: true,
+          fill: !ad.hasFrequencyData,
+          order: 1
+        });
+
+        const scales = {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 10 }, color: '#64748b', maxRotation: 0, autoSkip: true }
+          },
+          yMetric: {
+            type: 'linear',
+            position: 'left',
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: isCtr ? 'CTR (%)' : `CPA (${AppState.currency})`,
+              font: { size: 11, weight: '600' },
+              color: isCtr ? '#be123c' : '#b45309'
+            },
+            ticks: {
+              font: { size: 10 },
+              color: '#64748b',
+              callback: (v) => isCtr ? `${v}%` : `${AppState.currency}${v}`
+            },
+            grid: { color: '#f1f5f9' }
+          }
+        };
+
+        if (ad.hasFrequencyData) {
+          scales.yFreq = {
+            type: 'linear',
+            position: 'right',
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Frequency',
+              font: { size: 11, weight: '600' },
+              color: '#4f46e5'
+            },
+            ticks: { font: { size: 10 }, color: '#64748b' },
+            grid: { drawOnChartArea: false }
+          };
+        }
+
+        AppState.charts.fatigueCurve = new Chart(ctx, {
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                align: 'end',
+                labels: { boxWidth: 12, font: { size: 11, weight: '600' }, color: '#334155' }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                padding: 10,
+                titleFont: { size: 11, weight: '700' },
+                bodyFont: { size: 11 }
+              }
+            },
+            scales
+          }
+        });
+      }
+
+      function renderSelectedAdDiagnostics(ad) {
+        const panel = document.getElementById('selected-ad-diagnostics');
+        if (!panel) return;
+
+        if (!ad) {
+          panel.innerHTML = '<div class="text-xs text-slate-500 text-center py-12">Select an ad to inspect its fatigue breakdown and root-cause autopsy.</div>';
+          return;
+        }
+
+        const score = ad.fatigueScore;
+        const barColor = ad.statusKey === 'FATIGUED' ? 'bg-rose-500'
+          : ad.statusKey === 'WATCHLIST' ? 'bg-amber-500'
+          : ad.statusKey === 'HEALTHY' ? 'bg-emerald-500' : 'bg-slate-400';
+
+        const funnelBadge = ad.isRetargeting
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-100 text-purple-700">Retargeting</span>'
+          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-sky-100 text-sky-700">Prospecting</span>';
+
+        const sb = ad.scoreBreakdown;
+        const breakdownRows = sb.mode === 'search'
+          ? `
+            <div class="flex justify-between text-[11px]"><span class="text-slate-600">CTR Decay (1st vs 2nd Half)</span><span class="font-bold text-slate-800 tabular-nums">${sb.ctrDecayPts} / 50 pts</span></div>
+            <div class="flex justify-between text-[11px]"><span class="text-slate-600">CPA Inflation / Zero Conv.</span><span class="font-bold text-slate-800 tabular-nums">${sb.cpaPts} / 30 pts</span></div>
+            <div class="flex justify-between text-[11px]"><span class="text-slate-600">CTR vs Account Median</span><span class="font-bold text-slate-800 tabular-nums">${sb.medianGapPts} / 20 pts</span></div>
+          `
+          : `
+            <div class="flex justify-between text-[11px]"><span class="text-slate-600">Frequency Risk (Cap ${ad.maxFreq.toFixed(1)})</span><span class="font-bold text-slate-800 tabular-nums">${sb.freqPts} / 40 pts</span></div>
+            <div class="flex justify-between text-[11px]"><span class="text-slate-600">CTR Decay (1st vs 2nd Half)</span><span class="font-bold text-slate-800 tabular-nums">${sb.ctrDecayPts} / 40 pts</span></div>
+            <div class="flex justify-between text-[11px]"><span class="text-slate-600">CTR vs Account Median</span><span class="font-bold text-slate-800 tabular-nums">${sb.medianGapPts} / 20 pts</span></div>
+          `;
+
+        const autopsyTone = ad.statusKey === 'FATIGUED' ? 'bg-rose-50 border-rose-200 text-rose-900'
+          : ad.statusKey === 'WATCHLIST' ? 'bg-amber-50 border-amber-200 text-amber-900'
+          : ad.statusKey === 'HEALTHY' ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          : 'bg-slate-100 border-slate-200 text-slate-800';
+
+        panel.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  ${getPlatformBadgeHtml(ad.platform)}
+                  ${funnelBadge}
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 break-words leading-snug">${escapeHtml(ad.adName)}</h3>
+                <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(ad.campaign)}</p>
+              </div>
+              <div class="shrink-0">${getStatusBadgeHtml(ad)}</div>
+            </div>
+
+            <!-- Fatigue Score Gauge -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Fatigue Score</span>
+                <span class="text-lg font-extrabold tabular-nums text-slate-900">${score !== null ? `${score} / 100` : 'N/A'}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all" style="width: ${score !== null ? score : 0}%"></div>
+              </div>
+              ${score !== null ? `<div class="pt-1 space-y-1 border-t border-slate-100">${breakdownRows}</div>` : '<p class="text-[11px] text-slate-500">Below minimum spend threshold.</p>'}
+            </div>
+
+            <!-- Root-Cause Autopsy Box -->
+            <div class="rounded-xl border p-3 space-y-2 ${autopsyTone}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">Why This Creative Is ${ad.statusKey === 'HEALTHY' ? 'Winning' : 'Flagged'}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white/70">${escapeHtml(ad.autopsy.failureMode)}</span>
+              </div>
+              <ul class="space-y-1 text-[11px] list-disc pl-4 leading-relaxed">
+                ${ad.autopsy.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+              </ul>
+              <div class="pt-2 border-t border-current/10 text-[11px]">
+                <span class="font-bold">Recommended Fix:</span> ${escapeHtml(ad.autopsy.recommendation)}
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Metric Grid -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div class="bg-white rounded-xl border border-slate-200 p-2 text-center">
+              <div class="text-[10px] font-semibold text-slate-400 uppercase">Spend</div>
+              <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">${fmtCurrency(ad.spend)}</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-2 text-center">
+              <div class="text-[10px] font-semibold text-slate-400 uppercase">ROAS</div>
+              <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">${fmtRoas(ad.roas)}</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-2 text-center">
+              <div class="text-[10px] font-semibold text-slate-400 uppercase">CPA</div>
+              <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5">${fmtCurrency(ad.cpa)}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAdsTable() {
+        const tbody = document.getElementById('ads-table-body');
+        if (!tbody) return;
+
+        const { field, dir } = AppState.tableSort;
+        const mult = dir === 'asc' ? 1 : -1;
+        const sorted = [...AppState.filteredAds].sort((a, b) => {
+          const va = a[field] === null || a[field] === undefined ? -999999 : a[field];
+          const vb = b[field] === null || b[field] === undefined ? -999999 : b[field];
+          return (va - vb) * mult;
+        });
+
+        if (sorted.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-10 text-center text-xs text-slate-500">No creatives match the current filter criteria.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = sorted.map(ad => {
+          const isSelected = ad.adKey === AppState.selectedAdKey;
+          const rowCls = isSelected
+            ? 'bg-brand-50/60 hover:bg-brand-50 cursor-pointer transition-colors'
+            : 'hover:bg-slate-50 cursor-pointer transition-colors';
+
+          const deltaVal = -ad.ctrDeclinePct; // Negative means CTR fell
+          const deltaStr = Number.isFinite(deltaVal) ? `${deltaVal >= 0 ? '+' : ''}${deltaVal.toFixed(0)}%` : '—';
+          const deltaCls = deltaVal <= -25 ? 'text-rose-600 font-bold' : deltaVal <= -10 ? 'text-amber-600 font-semibold' : 'text-emerald-600 font-semibold';
+
+          const scoreColor = ad.statusKey === 'FATIGUED' ? 'text-rose-600'
+            : ad.statusKey === 'WATCHLIST' ? 'text-amber-600'
+            : ad.statusKey === 'HEALTHY' ? 'text-emerald-600' : 'text-slate-400';
+
+          return `
+            <tr data-ad-key="${escapeHtml(ad.adKey)}" class="${rowCls}">
+              <td class="px-4 py-3 align-top">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${getPlatformBadgeHtml(ad.platform)}
+                  <span class="font-bold text-slate-900">${escapeHtml(ad.adName)}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
+                  ${getFormatTagHtml(ad.format)}
+                  <span class="px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-100 text-slate-600">${escapeHtml(ad.angle)}</span>
+                  <span class="text-[10px] text-slate-400 truncate max-w-[180px]">${escapeHtml(ad.campaign)}</span>
+                </div>
+              </td>
+              <td class="px-3 py-3 align-top">
+                <div>${getStatusBadgeHtml(ad)}</div>
+                <div class="text-[11px] text-slate-600 mt-1 font-medium">${escapeHtml(ad.autopsy.failureMode)}</div>
+              </td>
+              <td class="px-3 py-3 text-right align-top font-extrabold tabular-nums ${scoreColor}">
+                ${ad.fatigueScore !== null ? ad.fatigueScore : '—'}
+              </td>
+              <td class="px-3 py-3 text-right align-top font-semibold text-slate-800 tabular-nums">${fmtCurrency(ad.spend)}</td>
+              <td class="px-3 py-3 text-right align-top text-slate-700 tabular-nums">${fmtFreq(ad.recentFreq)}</td>
+              <td class="px-3 py-3 text-right align-top text-slate-700 tabular-nums">${fmtPercent(ad.ctr)}</td>
+              <td class="px-3 py-3 text-right align-top tabular-nums ${deltaCls}">${deltaStr}</td>
+              <td class="px-3 py-3 text-right align-top text-slate-700 tabular-nums">${fmtCurrency(ad.cpa)}</td>
+              <td class="px-3 py-3 text-right align-top font-bold text-slate-900 tabular-nums">${fmtRoas(ad.roas)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('tr[data-ad-key]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            AppState.selectedAdKey = tr.getAttribute('data-ad-key');
+            renderOverviewTab();
+          });
+        });
+      }
+
+      /* --------------------------------------------------------------------
+       * 9. TAB 2: ANGLE, FORMAT & PLATFORM BREAKDOWN (STRICT ROLLUP MATH)
+       * ------------------------------------------------------------------ */
+
+      function computeRollup(ads, dimension) {
+        const groups = new Map();
+        const grandSpend = ads.reduce((s, a) => s + a.spend, 0);
+
+        ads.forEach(ad => {
+          const key = ad[dimension] || 'Unclassified';
+          if (!groups.has(key)) {
+            groups.set(key, {
+              key,
+              adsCount: 0,
+              fatiguedCount: 0,
+              spend: 0,
+              impressions: 0,
+              clicks: 0,
+              results: 0,
+              revenue: 0
+            });
+          }
+          const g = groups.get(key);
+          g.adsCount += 1;
+          if (ad.statusKey === 'FATIGUED') g.fatiguedCount += 1;
+          g.spend += ad.spend;
+          g.impressions += ad.impressions;
+          g.clicks += ad.clicks;
+          g.results += ad.results;
+          g.revenue += ad.revenue;
+        });
+
+        return Array.from(groups.values())
+          .map(g => ({
+            ...g,
+            spendShare: grandSpend > 0 ? (g.spend / grandSpend) * 100 : 0,
+            ctr: g.impressions > 0 ? (g.clicks / g.impressions) * 100 : null,
+            cpc: g.clicks > 0 ? g.spend / g.clicks : null,
+            cpm: g.impressions > 0 ? (g.spend / g.impressions) * 1000 : null,
+            cpa: g.results > 0 ? g.spend / g.results : null,
+            roas: g.spend > 0 ? g.revenue / g.spend : null
+          }))
+          .sort((a, b) => b.spend - a.spend);
+      }
+
+      function renderBreakdownTab() {
+        const ads = AppState.filteredAds;
+        const formatRollup = computeRollup(ads, 'format');
+        const angleRollup = computeRollup(ads, 'angle');
+
+        renderGroupedBarChart('format-bar-canvas', 'formatBar', formatRollup);
+        renderGroupedBarChart('angle-bar-canvas', 'angleBar', angleRollup);
+        renderRollupTable(ads);
+      }
+
+      function renderGroupedBarChart(canvasId, chartKey, rollup) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        if (AppState.charts[chartKey]) {
+          AppState.charts[chartKey].destroy();
+          AppState.charts[chartKey] = null;
+        }
+        if (!rollup || rollup.length === 0) return;
+
+        const labels = rollup.map(r => r.key);
+        const spendVals = rollup.map(r => +r.spend.toFixed(2));
+        const cpaVals = rollup.map(r => r.cpa !== null ? +r.cpa.toFixed(2) : 0);
+        const roasVals = rollup.map(r => r.roas !== null ? +r.roas.toFixed(2) : 0);
+
+        AppState.charts[chartKey] = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `Spend (${AppState.currency})`,
+                data: spendVals,
+                yAxisID: 'yMoney',
+                backgroundColor: 'rgba(79, 70, 229, 0.78)',
+                borderRadius: 6
+              },
+              {
+                label: `CPA (${AppState.currency})`,
+                data: cpaVals,
+                yAxisID: 'yMoney',
+                backgroundColor: 'rgba(245, 158, 11, 0.82)',
+                borderRadius: 6
+              },
+              {
+                label: 'ROAS (x)',
+                data: roasVals,
+                yAxisID: 'yRoas',
+                backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                align: 'end',
+                labels: { boxWidth: 11, font: { size: 11, weight: '600' }, color: '#334155' }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#475569' } },
+              yMoney: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                title: { display: true, text: `Spend / CPA (${AppState.currency})`, font: { size: 10, weight: '600' }, color: '#4f46e5' },
+                ticks: { font: { size: 10 }, color: '#64748b' },
+                grid: { color: '#f1f5f9' }
+              },
+              yRoas: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                title: { display: true, text: 'ROAS (x)', font: { size: 10, weight: '600' }, color: '#059669' },
+                ticks: { font: { size: 10 }, color: '#64748b', callback: v => `${v}x` },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        });
+      }
+
+      function renderRollupTable(ads) {
+        const tbody = document.getElementById('rollup-table-body');
+        const header = document.getElementById('rollup-dim-header');
+        if (!tbody || !header) return;
+
+        const dimLabels = { platform: 'Platform', format: 'Format', angle: 'Message Angle', cta: 'CTA' };
+        header.textContent = dimLabels[AppState.rollupDim] || 'Dimension';
+
+        const rows = computeRollup(ads, AppState.rollupDim);
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="11" class="px-4 py-8 text-center text-xs text-slate-500">No data to summarize.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => {
+          const dimCell = AppState.rollupDim === 'platform'
+            ? getPlatformBadgeHtml(r.key)
+            : AppState.rollupDim === 'format'
+              ? getFormatTagHtml(r.key)
+              : `<span class="font-bold text-slate-900">${escapeHtml(r.key)}</span>`;
+          return `
+            <tr class="hover:bg-slate-50 transition-colors">
+              <td class="px-4 py-3">${dimCell}</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-700">${r.adsCount}</td>
+              <td class="px-3 py-3 text-right tabular-nums font-bold ${r.fatiguedCount > 0 ? 'text-rose-600' : 'text-emerald-600'}">${r.fatiguedCount}</td>
+              <td class="px-3 py-3 text-right tabular-nums font-semibold text-slate-900">${fmtCurrency(r.spend)}</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-500">${r.spendShare.toFixed(1)}%</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-700">${fmtPercent(r.ctr)}</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-700">${fmtCurrency(r.cpc)}</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-700">${fmtCurrency(r.cpm)}</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-700">${r.results.toLocaleString()}</td>
+              <td class="px-3 py-3 text-right tabular-nums text-slate-700">${fmtCurrency(r.cpa)}</td>
+              <td class="px-3 py-3 text-right tabular-nums font-bold text-emerald-700">${fmtRoas(r.roas)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      /* --------------------------------------------------------------------
+       * 10. TAB 3: REFRESH QUEUE, DESIGNER BRIEF & STAKEHOLDER DIGEST
+       * ------------------------------------------------------------------ */
+
+      function renderQueueTab() {
+        const list = document.getElementById('refresh-queue-list');
+        if (!list) return;
+
+        const flagged = AppState.filteredAds
+          .filter(a => a.statusKey === 'FATIGUED' || a.statusKey === 'WATCHLIST')
+          .sort((a, b) => {
+            if (AppState.queueSort === 'fatigueScore') {
+              return ((b.fatigueScore || 0) - (a.fatigueScore || 0)) || (b.wastedSpend - a.wastedSpend);
+            }
+            return (b.wastedSpend - a.wastedSpend) || ((b.fatigueScore || 0) - (a.fatigueScore || 0));
+          });
+
+        if (flagged.length === 0) {
+          list.innerHTML = `
+            <div class="p-10 text-center">
+              <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 font-bold mb-2">✓</div>
+              <p class="text-sm font-bold text-slate-900">Zero Fatigued or Watchlist Creatives</p>
+              <p class="text-xs text-slate-500 mt-1">All creatives in the current filter view are healthy or still in learning.</p>
+            </div>
+          `;
+        } else {
+          list.innerHTML = flagged.map((ad, idx) => {
+            const accent = ad.statusKey === 'FATIGUED' ? 'border-l-4 border-l-rose-500' : 'border-l-4 border-l-amber-400';
+            const scoreBg = ad.statusKey === 'FATIGUED' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-amber-50 border-amber-200 text-amber-800';
+            return `
+              <div class="p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4 hover:bg-slate-50/70 transition-colors ${accent}">
+                <div class="space-y-2 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-extrabold text-slate-400 tabular-nums">#${idx + 1}</span>
+                    ${getPlatformBadgeHtml(ad.platform)}
+                    ${getStatusBadgeHtml(ad)}
+                    ${getFormatTagHtml(ad.format)}
+                    <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-slate-600">${escapeHtml(ad.angle)}</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-900 break-words">${escapeHtml(ad.adName)}</h4>
+                  <p class="text-xs font-semibold text-rose-700">Root Cause: ${escapeHtml(ad.autopsy.failureMode)}</p>
+                  <ul class="text-xs text-slate-600 list-disc pl-4 space-y-0.5">
+                    ${ad.autopsy.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}
+                  </ul>
+                  <p class="text-xs text-slate-700 bg-slate-100/80 border border-slate-200 rounded-lg px-3 py-2">
+                    <span class="font-bold text-slate-900">Action:</span> ${escapeHtml(ad.autopsy.recommendation)}
+                  </p>
+                </div>
+
+                <!-- Aligned Fixed-Width 4-Tile Metric Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:w-[340px] shrink-0">
+                  <div class="rounded-xl border p-2.5 text-center ${scoreBg}">
+                    <div class="text-[10px] font-bold uppercase opacity-75">Score</div>
+                    <div class="text-base font-extrabold tabular-nums mt-0.5">${ad.fatigueScore}</div>
+                  </div>
+                  <div class="rounded-xl border border-slate-200 bg-white p-2.5 text-center">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">At-Risk</div>
+                    <div class="text-xs font-bold text-slate-900 tabular-nums mt-1">${fmtCurrency(ad.wastedSpend)}</div>
+                  </div>
+                  <div class="rounded-xl border border-slate-200 bg-white p-2.5 text-center">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Freq</div>
+                    <div class="text-xs font-bold text-slate-900 tabular-nums mt-1">${fmtFreq(ad.recentFreq)}</div>
+                  </div>
+                  <button type="button" data-inspect-key="${escapeHtml(ad.adKey)}" class="inspect-curve-btn rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 p-2.5 text-center flex flex-col items-center justify-center transition-colors">
+                    <span class="text-[10px] font-bold uppercase">Curve</span>
+                    <span class="text-xs font-extrabold mt-0.5">View →</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          list.querySelectorAll('.inspect-curve-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              AppState.selectedAdKey = btn.getAttribute('data-inspect-key');
+              switchTab('overview');
+              renderOverviewTab();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          });
+        }
+
+        updateQueuePreviewText();
+      }
+
+      function generateDesignerBrief() {
+        const ads = AppState.filteredAds;
+        const fatigued = ads.filter(a => a.statusKey === 'FATIGUED').sort((a, b) => b.spend - a.spend);
+        const watchlist = ads.filter(a => a.statusKey === 'WATCHLIST').sort((a, b) => b.spend - a.spend);
+        const winners = ads.filter(a => a.statusKey === 'HEALTHY').sort((a, b) => (b.roas || 0) - (a.roas || 0));
+
+        const topFormats = computeRollup(ads, 'format').filter(r => r.roas !== null).sort((a, b) => (b.roas || 0) - (a.roas || 0)).slice(0, 3);
+        const topAngles = computeRollup(ads, 'angle').filter(r => r.roas !== null).sort((a, b) => (b.roas || 0) - (a.roas || 0)).slice(0, 3);
+
+        const lines = [];
+        lines.push('============================================================');
+        lines.push('CREATIVE REFRESH BRIEF (MULTI-PLATFORM PAID MEDIA)');
+        lines.push(`Window: ${AppState.dateRangeText} | Source: ${AppState.sourceLabel}`);
+        lines.push('============================================================');
+        lines.push('');
+
+        lines.push(`1. REPLACE IMMEDIATELY (${fatigued.length} Fatigued Creatives)`);
+        if (fatigued.length === 0) {
+          lines.push('   • None currently flagged above fatigue threshold (65+).');
+        } else {
+          fatigued.forEach((a, i) => {
+            lines.push(`   ${i + 1}) [${a.platform}] ${a.adName}`);
+            lines.push(`      Format: ${a.format} | Angle: ${a.angle} | CTA: ${a.cta} | Score: ${a.fatigueScore}/100 | Spend: ${fmtCurrency(a.spend)}`);
+            lines.push(`      Why It Failed: ${a.autopsy.failureMode} — ${a.autopsy.reasons.join(' ')}`);
+            lines.push(`      Designer Action: ${a.autopsy.recommendation}`);
+          });
+        }
+
+        lines.push('');
+        lines.push(`2. PREPARE BACKUPS / WATCHLIST (${watchlist.length} Creatives)`);
+        if (watchlist.length === 0) {
+          lines.push('   • No creatives on Watchlist.');
+        } else {
+          watchlist.forEach((a, i) => {
+            lines.push(`   ${i + 1}) [${a.platform}] ${a.adName} (Score ${a.fatigueScore} | CTR ${fmtPercent(a.ctr)} | Freq ${fmtFreq(a.recentFreq)})`);
+            lines.push(`      Reason: ${a.autopsy.failureMode}`);
+          });
+        }
+
+        lines.push('');
+        lines.push('3. ITERATE & SCALE WINNING PATTERNS');
+        if (topFormats.length > 0) {
+          lines.push('   Top Formats by ROAS: ' + topFormats.map(f => `${f.key} (${fmtRoas(f.roas)})`).join(', '));
+        }
+        if (topAngles.length > 0) {
+          lines.push('   Top Angles by ROAS:  ' + topAngles.map(a => `${a.key} (${fmtRoas(a.roas)})`).join(', '));
+        }
+        if (winners.length > 0) {
+          lines.push('   Reference Control Winners:');
+          winners.slice(0, 3).forEach(w => {
+            lines.push(`   • [${w.platform}] ${w.adName} — ROAS ${fmtRoas(w.roas)}, CTR ${fmtPercent(w.ctr)}, CPA ${fmtCurrency(w.cpa)}`);
+          });
+        }
+
+        return lines.join('\n');
+      }
+
+      function generateStakeholderDigestText() {
+        const ads = AppState.filteredAds;
+        const totalSpend = ads.reduce((s, a) => s + a.spend, 0);
+        const totalRev = ads.reduce((s, a) => s + a.revenue, 0);
+        const totalRes = ads.reduce((s, a) => s + a.results, 0);
+        const blendedRoas = totalSpend > 0 ? totalRev / totalSpend : null;
+        const blendedCpa = totalRes > 0 ? totalSpend / totalRes : null;
+
+        const fatigued = ads.filter(a => a.statusKey === 'FATIGUED').sort((a, b) => b.spend - a.spend);
+        const fatiguedSpend = fatigued.reduce((s, a) => s + a.spend, 0);
+        const fatiguedPct = totalSpend > 0 ? (fatiguedSpend / totalSpend) * 100 : 0;
+
+        const platformRollup = computeRollup(ads, 'platform');
+        const winners = ads.filter(a => a.statusKey === 'HEALTHY').sort((a, b) => (b.roas || 0) - (a.roas || 0));
+
+        const lines = [];
+        lines.push(`EXECUTIVE CREATIVE HEALTH DIGEST (${AppState.dateRangeText})`);
+        lines.push('------------------------------------------------------------');
+        lines.push(`• Active Creatives: ${ads.length} across ${platformRollup.length} channel(s)`);
+        lines.push(`• Total Spend: ${fmtCurrency(totalSpend)} | Blended ROAS: ${fmtRoas(blendedRoas)} | Blended CPA: ${fmtCurrency(blendedCpa)}`);
+        lines.push(`• Spend on Fatigued Ads: ${fmtCurrency(fatiguedSpend)} (${fatiguedPct.toFixed(1)}% of spend across ${fatigued.length} ads)`);
+        lines.push('');
+
+        lines.push('CHANNEL ROLLUP:');
+        platformRollup.forEach(p => {
+          lines.push(`• ${p.key}: Spend ${fmtCurrency(p.spend)} | ROAS ${fmtRoas(p.roas)} | CPA ${fmtCurrency(p.cpa)} | CTR ${fmtPercent(p.ctr)} | Fatigued: ${p.fatiguedCount}`);
+        });
+
+        lines.push('');
+        lines.push('TOP CREATIVE RISKS (IMMEDIATE ACTION):');
+        if (fatigued.length === 0) {
+          lines.push('• No high-risk fatigued ads detected.');
+        } else {
+          fatigued.slice(0, 4).forEach(a => {
+            lines.push(`• [${a.platform}] ${a.adName} (${fmtCurrency(a.spend)} spent, Score ${a.fatigueScore}) — ${a.autopsy.failureMode}`);
+          });
+        }
+
+        lines.push('');
+        lines.push('TOP SCALING WINNERS:');
+        if (winners.length === 0) {
+          lines.push('• No scaling winners meet threshold yet.');
+        } else {
+          winners.slice(0, 3).forEach(w => {
+            lines.push(`• [${w.platform}] ${w.adName} — ROAS ${fmtRoas(w.roas)}, CPA ${fmtCurrency(w.cpa)}, CTR ${fmtPercent(w.ctr)}`);
+          });
+        }
+
+        lines.push('');
+        lines.push('Generated via Creative Fatigue & Angle Performance Analyzer (100% client-side)');
+        return lines.join('\n');
+      }
+
+      function updateQueuePreviewText() {
+        const pre = document.getElementById('designer-brief-preview');
+        const dlBtn = document.getElementById('download-digest-inline-btn');
+        if (!pre) return;
+
+        if (AppState.previewMode === 'digest') {
+          pre.textContent = generateStakeholderDigestText();
+          if (dlBtn) dlBtn.classList.remove('hidden');
+        } else {
+          pre.textContent = generateDesignerBrief();
+          if (dlBtn) dlBtn.classList.add('hidden');
+        }
+      }
+
+      /* --------------------------------------------------------------------
+       * 11. SHAREABLE STAKEHOLDER DIGEST MODAL & STANDALONE HTML EXPORT
+       * ------------------------------------------------------------------ */
+
+      function buildDigestInnerHtml() {
+        const ads = AppState.filteredAds;
+        const totalSpend = ads.reduce((s, a) => s + a.spend, 0);
+        const totalRev = ads.reduce((s, a) => s + a.revenue, 0);
+        const totalRes = ads.reduce((s, a) => s + a.results, 0);
+        const blendedRoas = totalSpend > 0 ? totalRev / totalSpend : null;
+        const blendedCpa = totalRes > 0 ? totalSpend / totalRes : null;
+
+        const fatigued = ads.filter(a => a.statusKey === 'FATIGUED').sort((a, b) => b.spend - a.spend);
+        const fatiguedSpend = fatigued.reduce((s, a) => s + a.spend, 0);
+        const fatiguedPct = totalSpend > 0 ? (fatiguedSpend / totalSpend) * 100 : 0;
+
+        const platformRollup = computeRollup(ads, 'platform');
+        const winners = ads.filter(a => a.statusKey === 'HEALTHY').sort((a, b) => (b.roas || 0) - (a.roas || 0)).slice(0, 3);
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Cross-Channel Creative Health &amp; Fatigue Digest</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Window: ${escapeHtml(AppState.dateRangeText)} &bull; Source: ${escapeHtml(AppState.sourceLabel)}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Median CTR: ${fmtPercent(AppState.accountMedianCtr)}</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Total Spend</div>
+              <div class="text-lg font-extrabold text-slate-900 tabular-nums mt-1">${fmtCurrency(totalSpend)}</div>
+            </div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+              <div class="text-[10px] font-bold uppercase text-emerald-700">Blended ROAS</div>
+              <div class="text-lg font-extrabold text-emerald-800 tabular-nums mt-1">${fmtRoas(blendedRoas)}</div>
+            </div>
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+              <div class="text-[10px] font-bold uppercase text-indigo-700">Blended CPA</div>
+              <div class="text-lg font-extrabold text-indigo-800 tabular-nums mt-1">${fmtCurrency(blendedCpa)}</div>
+            </div>
+            <div class="rounded-xl border border-rose-200 bg-rose-50 p-3">
+              <div class="text-[10px] font-bold uppercase text-rose-700">Fatigued Spend</div>
+              <div class="text-lg font-extrabold text-rose-700 tabular-nums mt-1">${fmtCurrency(fatiguedSpend)} <span class="text-xs font-semibold">(${fatiguedPct.toFixed(0)}%)</span></div>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Channel Performance Rollup</h4>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-semibold">
+                  <tr>
+                    <th class="px-3 py-2 text-left">Platform</th>
+                    <th class="px-3 py-2 text-right">Ads</th>
+                    <th class="px-3 py-2 text-right">Fatigued</th>
+                    <th class="px-3 py-2 text-right">Spend</th>
+                    <th class="px-3 py-2 text-right">CTR</th>
+                    <th class="px-3 py-2 text-right">CPA</th>
+                    <th class="px-3 py-2 text-right">ROAS</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                  ${platformRollup.map(p => `
+                    <tr>
+                      <td class="px-3 py-2">${getPlatformBadgeHtml(p.key)}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">${p.adsCount}</td>
+                      <td class="px-3 py-2 text-right tabular-nums font-bold ${p.fatiguedCount > 0 ? 'text-rose-600' : 'text-emerald-600'}">${p.fatiguedCount}</td>
+                      <td class="px-3 py-2 text-right tabular-nums font-semibold">${fmtCurrency(p.spend)}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">${fmtPercent(p.ctr)}</td>
+                      <td class="px-3 py-2 text-right tabular-nums">${fmtCurrency(p.cpa)}</td>
+                      <td class="px-3 py-2 text-right tabular-nums font-bold text-emerald-700">${fmtRoas(p.roas)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-rose-800">Immediate Refresh Risks (${fatigued.length})</h4>
+              ${fatigued.length === 0
+                ? '<p class="text-xs text-slate-600">No fatigued creatives flagged.</p>'
+                : fatigued.slice(0, 4).map(a => `
+                  <div class="bg-white rounded-lg border border-rose-100 p-2.5 text-xs space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-900 truncate">${escapeHtml(a.adName)}</span>
+                      <span class="text-rose-700 font-extrabold shrink-0">${a.fatigueScore}/100</span>
+                    </div>
+                    <div class="text-[11px] text-rose-700 font-medium">${escapeHtml(a.platform)} • ${escapeHtml(a.autopsy.failureMode)}</div>
+                    <div class="text-[11px] text-slate-600">${escapeHtml(a.autopsy.recommendation)}</div>
+                  </div>
+                `).join('')}
+            </div>
+
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800">Top Scaling Winners</h4>
+              ${winners.length === 0
+                ? '<p class="text-xs text-slate-600">No healthy scaling winners yet.</p>'
+                : winners.map(w => `
+                  <div class="bg-white rounded-lg border border-emerald-100 p-2.5 text-xs space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-900 truncate">${escapeHtml(w.adName)}</span>
+                      <span class="text-emerald-700 font-extrabold shrink-0">${fmtRoas(w.roas)}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600">${escapeHtml(w.platform)} • ${escapeHtml(w.format)} • ${escapeHtml(w.angle)} • CPA ${fmtCurrency(w.cpa)}</div>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function openStakeholderDigestModal() {
+        const modal = document.getElementById('digest-modal');
+        const body = document.getElementById('digest-modal-body');
+        if (!modal || !body) return;
+        body.innerHTML = buildDigestInnerHtml();
+        modal.classList.remove('hidden');
+      }
+
+      function closeStakeholderDigestModal() {
+        const modal = document.getElementById('digest-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function downloadStakeholderDigestHtml() {
+        const inner = buildDigestInnerHtml();
+        const standalone = [
+          '<!DOCTYPE html>',
+          '<html lang="en">',
+          '<head>',
+          '<meta charset="UTF-8" />',
+          '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+          '<title>Stakeholder Creative Digest</title>',
+          '<script src="https://cdn.tailwindcss.com"><' + '/script>',
+          '</head>',
+          '<body class="bg-slate-50 text-slate-900 p-6 sm:p-10 font-sans">',
+          '<div class="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">',
+          inner,
+          '<div class="pt-4 border-t border-slate-200 text-[11px] text-slate-400">Generated locally by Creative Fatigue &amp; Angle Performance Analyzer.</div>',
+          '</div>',
+          '</body>',
+          '</html>'
+        ].join('\n');
+
+        const blob = new Blob([standalone], { type: 'text/html;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'stakeholder-creative-digest.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded standalone Stakeholder Digest HTML report!', 'success');
+      }
+
+      function exportAuditCsv() {
+        if (!AppState.filteredAds.length) {
+          showToast('No filtered ads to export.', 'error');
+          return;
+        }
+        const headers = [
+          'Platform', 'Campaign', 'Ad Set', 'Ad Name', 'Format', 'Angle', 'CTA', 'Variant',
+          'Funnel', 'Status', 'Fatigue Score', 'Spend', 'Impressions', 'Clicks', 'CTR %',
+          'CPC', 'CPM', 'Results', 'CPA', 'Revenue', 'ROAS', 'Recent Freq', 'CTR Decline %',
+          'Failure Mode', 'Root Causes', 'Recommended Fix'
+        ];
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = AppState.filteredAds.map(a => [
+          a.platform, a.campaign, a.adset, a.adName, a.format, a.angle, a.cta, a.variant,
+          a.funnelType, a.statusLabel, a.fatigueScore ?? '', a.spend.toFixed(2), a.impressions, a.clicks,
+          a.ctr !== null ? a.ctr.toFixed(2) : '', a.cpc !== null ? a.cpc.toFixed(2) : '',
+          a.cpm !== null ? a.cpm.toFixed(2) : '', a.results, a.cpa !== null ? a.cpa.toFixed(2) : '',
+          a.revenue.toFixed(2), a.roas !== null ? a.roas.toFixed(2) : '',
+          a.recentFreq !== null ? a.recentFreq.toFixed(2) : '', a.ctrDeclinePct.toFixed(1),
+          a.autopsy.failureMode, a.autopsy.reasons.join(' | '), a.autopsy.recommendation
+        ].map(esc).join(','));
+
+        const csvContent = [headers.map(esc).join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'creative-fatigue-audit.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported Creative Fatigue Audit CSV!', 'success');
+      }
+
+      /* --------------------------------------------------------------------
+       * 12. CSV INGESTION, SAMPLE LOADER, TABS & EVENT BINDINGS
+       * ------------------------------------------------------------------ */
+
+      function handleCsvFile(file) {
+        if (!file) return;
+        if (!window.Papa) {
+          showToast('PapaParse library failed to load. Please check your internet connection.', 'error');
+          return;
+        }
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: 'greedy',
+          complete: (results) => {
+            try {
+              const rows = results.data || [];
+              const headers = results.meta && results.meta.fields ? results.meta.fields : [];
+              if (rows.length === 0 || headers.length === 0) {
+                showToast('CSV appears empty or lacks a header row.', 'error');
+                return;
+              }
+              AppState.sourceLabel = file.name;
+              AppState.rawRows = rows;
+              AppState.csvHeaders = headers;
+              AppState.columnMap = autoDetectColumns(headers);
+
+              const detectedCurr = detectCurrencyFromRows(rows, AppState.columnMap.spend, AppState.columnMap.revenue);
+              if (detectedCurr) setCurrency(detectedCurr, false);
+
+              renderColumnMappingControls();
+              processDataPipeline();
+              showToast(`Loaded ${file.name} (${AppState.allAds.length} creatives detected)`, 'success');
+            } catch (err) {
+              showToast(`Error parsing CSV: ${err.message}`, 'error');
+            }
+          },
+          error: (err) => {
+            showToast(`CSV parse error: ${err.message}`, 'error');
+          }
+        });
+      }
+
+      function loadSampleData() {
+        const rows = generateSampleDataset();
+        const headers = Object.keys(rows[0]);
+        AppState.sourceLabel = 'Multi-Platform Sample Dataset (30 Days)';
+        AppState.rawRows = rows;
+        AppState.csvHeaders = headers;
+        AppState.columnMap = autoDetectColumns(headers);
+        setCurrency('₹', false);
+        renderColumnMappingControls();
+        processDataPipeline();
+        showToast('Loaded 10 cross-platform ads across Meta, Google, LinkedIn & Bing!', 'success');
+      }
+
+      function switchTab(tabName) {
+        AppState.activeTab = tabName;
+        const sections = {
+          overview: document.getElementById('tab-overview'),
+          breakdown: document.getElementById('tab-breakdown'),
+          queue: document.getElementById('tab-queue')
+        };
+        Object.entries(sections).forEach(([key, el]) => {
+          if (!el) return;
+          if (key === tabName) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === tabName;
+          btn.className = active
+            ? 'tab-nav-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-brand-600 text-brand-700 whitespace-nowrap transition-colors inline-flex items-center gap-2'
+            : 'tab-nav-btn px-4 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors inline-flex items-center gap-2';
+        });
+
+        // Resize charts smoothly when switching tabs
+        if (tabName === 'breakdown') renderBreakdownTab();
+        if (tabName === 'overview') renderOverviewTab();
+      }
+
+      function bindEvents() {
+        const on = (id, evt, fn) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener(evt, fn);
+        };
+
+        // Sample Data & File Upload Triggers
+        on('header-sample-btn', 'click', loadSampleData);
+        on('hero-sample-btn', 'click', loadSampleData);
+        on('header-upload-btn', 'click', () => document.getElementById('csv-file-input')?.click());
+        on('dropzone', 'click', () => document.getElementById('csv-file-input')?.click());
+        on('csv-file-input', 'change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleCsvFile(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        // Global Drag & Drop Support
+        let dragCounter = 0;
+        const overlay = document.getElementById('drag-overlay');
+        window.addEventListener('dragenter', (e) => {
+          e.preventDefault();
+          dragCounter++;
+          if (overlay) overlay.classList.remove('hidden');
+        });
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('dragleave', (e) => {
+          e.preventDefault();
+          dragCounter = Math.max(0, dragCounter - 1);
+          if (dragCounter === 0 && overlay) overlay.classList.add('hidden');
+        });
+        window.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dragCounter = 0;
+          if (overlay) overlay.classList.add('hidden');
+          const file = e.dataTransfer?.files?.[0];
+          if (file) handleCsvFile(file);
+        });
+
+        // Currency Switch
+        on('curr-inr-btn', 'click', () => setCurrency('₹'));
+        on('curr-usd-btn', 'click', () => setCurrency('$'));
+
+        // Rules Panel Toggle & Apply
+        on('toggle-rules-btn', 'click', () => document.getElementById('rules-panel')?.classList.toggle('hidden'));
+        on('close-rules-btn', 'click', () => document.getElementById('rules-panel')?.classList.add('hidden'));
+
+        ['rule-delimiter', 'rule-pos-format', 'rule-pos-angle', 'rule-pos-cta', 'rule-pos-variant'].forEach(id => {
+          on(id, 'input', () => {
+            AppState.naming.delimiter = document.getElementById('rule-delimiter')?.value || '_';
+            AppState.naming.formatPos = parseInt(document.getElementById('rule-pos-format')?.value, 10) || 1;
+            AppState.naming.anglePos = parseInt(document.getElementById('rule-pos-angle')?.value, 10) || 2;
+            AppState.naming.ctaPos = parseInt(document.getElementById('rule-pos-cta')?.value, 10) || 3;
+            AppState.naming.variantPos = parseInt(document.getElementById('rule-pos-variant')?.value, 10) || 4;
+            updateNamingPreview();
+          });
+        });
+
+        on('apply-rules-btn', 'click', () => {
+          AppState.naming.delimiter = document.getElementById('rule-delimiter')?.value || '_';
+          AppState.naming.formatPos = parseInt(document.getElementById('rule-pos-format')?.value, 10) || 1;
+          AppState.naming.anglePos = parseInt(document.getElementById('rule-pos-angle')?.value, 10) || 2;
+          AppState.naming.ctaPos = parseInt(document.getElementById('rule-pos-cta')?.value, 10) || 3;
+          AppState.naming.variantPos = parseInt(document.getElementById('rule-pos-variant')?.value, 10) || 4;
+          AppState.naming.rtgKeywords = document.getElementById('rule-rtg-keywords')?.value || '';
+          if (AppState.rawRows.length > 0) {
+            processDataPipeline();
+            showToast('Naming rules & column mappings applied!', 'success');
+          } else {
+            updateNamingPreview();
+            showToast('Rules saved for your next CSV upload.', 'info');
+          }
+        });
+
+        // Filters & Thresholds
+        on('filter-platform', 'change', (e) => { AppState.filters.platform = e.target.value; applyFiltersAndRender(); });
+        on('filter-campaign', 'change', (e) => { AppState.filters.campaign = e.target.value; applyFiltersAndRender(); });
+        on('filter-format', 'change', (e) => { AppState.filters.format = e.target.value; applyFiltersAndRender(); });
+        on('filter-status', 'change', (e) => { AppState.filters.status = e.target.value; applyFiltersAndRender(); });
+        on('ad-search-input', 'input', (e) => { AppState.filters.search = e.target.value; applyFiltersAndRender(); });
+
+        const updateThresholds = () => {
+          AppState.settings.minSpend = Math.max(0, parseFloat(document.getElementById('setting-min-spend')?.value) || 0);
+          AppState.settings.prospectingMaxFreq = Math.max(1.5, parseFloat(document.getElementById('setting-pros-freq')?.value) || 5.0);
+          AppState.settings.retargetingMaxFreq = Math.max(2.0, parseFloat(document.getElementById('setting-rtg-freq')?.value) || 10.0);
+          if (AppState.rawRows.length > 0) processDataPipeline();
+        };
+        on('setting-min-spend', 'change', updateThresholds);
+        on('setting-pros-freq', 'change', updateThresholds);
+        on('setting-rtg-freq', 'change', updateThresholds);
+
+        on('reset-filters-btn', 'click', () => {
+          AppState.filters = { platform: 'ALL', campaign: 'ALL', format: 'ALL', status: 'ALL', search: '' };
+          AppState.settings = { minSpend: 5000, prospectingMaxFreq: 5.0, retargetingMaxFreq: 10.0 };
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          setVal('filter-platform', 'ALL');
+          setVal('filter-campaign', 'ALL');
+          setVal('filter-format', 'ALL');
+          setVal('filter-status', 'ALL');
+          setVal('ad-search-input', '');
+          setVal('setting-min-spend', 5000);
+          setVal('setting-pros-freq', '5.0');
+          setVal('setting-rtg-freq', '10.0');
+          if (AppState.rawRows.length > 0) processDataPipeline();
+          showToast('Filters and thresholds reset to defaults.', 'info');
+        });
+
+        // Tabs
+        document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Fatigue Curve Controls
+        on('curve-ad-select', 'change', (e) => {
+          AppState.selectedAdKey = e.target.value;
+          renderOverviewTab();
+        });
+        on('metric-ctr-btn', 'click', () => {
+          AppState.curveMetric = 'ctr';
+          document.getElementById('metric-ctr-btn').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm';
+          document.getElementById('metric-cpa-btn').className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+          renderOverviewTab();
+        });
+        on('metric-cpa-btn', 'click', () => {
+          AppState.curveMetric = 'cpa';
+          document.getElementById('metric-cpa-btn').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm';
+          document.getElementById('metric-ctr-btn').className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+          renderOverviewTab();
+        });
+
+        // Table Sorting
+        document.querySelectorAll('th[data-sort]').forEach(th => {
+          th.addEventListener('click', () => {
+            const field = th.getAttribute('data-sort');
+            if (AppState.tableSort.field === field) {
+              AppState.tableSort.dir = AppState.tableSort.dir === 'desc' ? 'asc' : 'desc';
+            } else {
+              AppState.tableSort = { field, dir: 'desc' };
+            }
+            renderAdsTable();
+          });
+        });
+
+        // Breakdown Rollup Toggle
+        document.querySelectorAll('.rollup-toggle-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            AppState.rollupDim = btn.getAttribute('data-rollup');
+            document.querySelectorAll('.rollup-toggle-btn').forEach(b => {
+              const active = b.getAttribute('data-rollup') === AppState.rollupDim;
+              b.className = active
+                ? 'rollup-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm'
+                : 'rollup-toggle-btn px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900';
+            });
+            renderRollupTable(AppState.filteredAds);
+          });
+        });
+
+        // Refresh Queue & Brief/Digest Controls
+        on('queue-sort-select', 'change', (e) => {
+          AppState.queueSort = e.target.value;
+          renderQueueTab();
+        });
+        on('copy-brief-btn', 'click', () => copyTextToClipboard(generateDesignerBrief(), 'Designer Brief copied to clipboard!'));
+        on('copy-brief-btn-secondary', 'click', () => {
+          const text = AppState.previewMode === 'digest' ? generateStakeholderDigestText() : generateDesignerBrief();
+          const label = AppState.previewMode === 'digest' ? 'Stakeholder Digest' : 'Designer Brief';
+          copyTextToClipboard(text, `${label} copied to clipboard!`);
+        });
+        on('export-csv-btn', 'click', exportAuditCsv);
+
+        on('preview-mode-brief', 'click', () => {
+          AppState.previewMode = 'brief';
+          document.getElementById('preview-mode-brief').className = 'px-3 py-1 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm transition-colors';
+          document.getElementById('preview-mode-digest').className = 'px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-colors';
+          updateQueuePreviewText();
+        });
+        on('preview-mode-digest', 'click', () => {
+          AppState.previewMode = 'digest';
+          document.getElementById('preview-mode-digest').className = 'px-3 py-1 text-xs font-semibold rounded-md bg-white text-brand-700 shadow-sm transition-colors';
+          document.getElementById('preview-mode-brief').className = 'px-3 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition-colors';
+          updateQueuePreviewText();
+        });
+        on('download-digest-inline-btn', 'click', downloadStakeholderDigestHtml);
+
+        // Stakeholder Digest Modal
+        on('open-digest-modal-btn', 'click', openStakeholderDigestModal);
+        on('queue-digest-btn', 'click', openStakeholderDigestModal);
+        on('close-digest-modal', 'click', closeStakeholderDigestModal);
+        on('digest-modal', 'click', (e) => {
+          if (e.target && e.target.id === 'digest-modal') closeStakeholderDigestModal();
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') closeStakeholderDigestModal();
+        });
+        on('copy-digest-btn', 'click', () => copyTextToClipboard(generateStakeholderDigestText(), 'Stakeholder Digest copied for Slack / Email!'));
+        on('download-digest-html-btn', 'click', downloadStakeholderDigestHtml);
+        on('print-digest-btn', 'click', () => window.print());
+      }
+
+      window.onload = function () {
+        bindEvents();
+        updateNamingPreview();
+      };
+    })();
+  </script>
+</body>
+</html>
